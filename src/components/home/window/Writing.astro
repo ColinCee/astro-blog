@@ -1,27 +1,16 @@
 ---
-// The window's posts: every post as one line, date and title, newest first,
-// and beside the list (from 60rem) the selected post's readout as the main
-// panel: its result large, what the result measures, the old and new values
-// as a pair of bars, and the post's opening. All of it comes from the posts
-// themselves (window/data.ts), so a new post is a new row.
-//
-// The page ships with the newest post selected and its readout filled, which
-// is what shows without the script; window/writing.ts moves the selection.
-import StatArrow from "../../site/StatArrow.astro";
+// Each post's result is said aloud only: on screen a row is its date and
+// title, so the list reads at a glance.
 import { homePosts } from "./data";
 import Panel from "./Panel.astro";
 
 const posts = await homePosts();
-const first = posts[0];
 // Rows fade up one after another in the opening round; past a dozen they
 // arrive together, so a long list is not still arriving seconds later.
 const turn = (i: number) => `--i:${Math.min(i, 12)}`;
 ---
 
-<Panel name="writing" class="pn--writing">
-  <Fragment slot="title"
-    ><span class="pn__n" aria-hidden="true">[1]</span>writing</Fragment
-  >
+<Panel name="writing" title="writing" class="pn--writing">
   <ol class="wr">
     {posts.map((p, i) => (
       <li>
@@ -29,42 +18,12 @@ const turn = (i: number) => `--i:${Math.min(i, 12)}`;
         <a class:list={["wr__row", { "is-sel": i === 0 }]} href={p.href} data-post data-dim style={turn(i)}>
           <span class="wr__date">{p.date}<span class="sr-only"> {p.year}</span></span>
           <span class="wr__title">{p.title}</span>
-          <span class="wr__stat">{p.before && <span class="wr__was">{p.before}<StatArrow /></span>}{p.after && <b>{p.after}</b>}{p.label && <span class="sr-only">, {p.label.replaceAll("→", "to")}</span>}</span>
+          {p.after && <span class="sr-only">, {p.before && `${p.before} to `}{p.after}{p.label && `, ${p.label.replaceAll("→", "to")}`}</span>}
         </a>
       </li>
     ))}
   </ol>
 </Panel>
-
-{first && (
-  <Panel
-    name="writing"
-    label="The selected post"
-    class="pn--pv"
-    aria-hidden="true"
-  >
-    <Fragment slot="title">
-      <span class="pn__n">[0]</span>~/writing
-    </Fragment>
-    <div class="pv" data-dim style={turn(posts.length)}>
-      {posts.map((p, i) => (
-        <div class="pv__post" data-pv={i} hidden={i !== 0}>
-          {/* biome-ignore format: empty must stay empty, so the dash for a post with no result shows */}
-          <p class="pv__stat">{p.before && <span class="wr__was">{p.before}<StatArrow /></span>}{p.after && <b>{p.after}</b>}</p>
-          {/* biome-ignore format: no space around the arrow but its own margin */}
-          <p class="pv__label">{p.label.split("→").map((part, k) => (<>{k > 0 && <StatArrow />}{part.trim()}</>))}</p>
-          {p.bars && (
-            <div class="pv__bars">
-              <i style={`--w:${p.bars[0]}`} />
-              <i style={`--w:${p.bars[1]}`} />
-            </div>
-          )}
-          {p.hook && <p class="pv__hook">{p.hook}</p>}
-        </div>
-      ))}
-    </div>
-  </Panel>
-)}
 
 <style>
   /* The rows run edge to edge, so the selected band meets the frame; each
@@ -89,7 +48,7 @@ const turn = (i: number) => `--i:${Math.min(i, 12)}`;
   }
   .wr__row {
     align-items: baseline;
-    padding: 0.45rem var(--win-pad);
+    padding: 0.6rem var(--win-pad);
     color: var(--ink);
   }
   .wr__row.is-sel {
@@ -113,140 +72,15 @@ const turn = (i: number) => `--i:${Math.min(i, 12)}`;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Beside the readout the result is shown there, not on every row; it is
-     still said on the row, since the readout is hidden from screen readers. */
-  .wr__stat {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .wr__was {
-    color: var(--dim);
-  }
-
-  /* The readout: the selected post's result, drawn. */
-  .pn.pn--pv {
-    display: none;
-  }
   @media (min-width: 60rem) {
     .pn.pn--writing {
       grid-area: writing;
     }
-    .pn.pn--pv {
-      display: flex;
-    }
-  }
-  .pv {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 2rem 2.2rem;
-  }
-  .pv__post {
-    display: grid;
-    justify-items: start;
-  }
-  .pv__post p {
-    margin: 0;
-  }
-  .pv__stat {
-    font-family: var(--head);
-    font-size: var(--text-display);
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-  .pv__stat .wr__was {
-    font-weight: 300;
-  }
-  .pv__stat b {
-    font-weight: 600;
-    color: var(--accent);
-  }
-  .pv__stat :global(.stat-arrow) {
-    margin-inline: 0.15em;
-  }
-  /* A post with no result. */
-  .pv__stat:empty::before {
-    content: "–";
-    font-weight: 300;
-    color: var(--dim);
-  }
-  .pv__post .pv__label {
-    margin-top: 1rem;
-    color: var(--dim);
-  }
-  /* Set as a word among words, so with a space's room either side. */
-  .pv__label :global(.stat-arrow) {
-    margin-inline: 0.7em !important;
-  }
-  /* The old and new values to scale, grey then purple as in the result. */
-  .pv__bars {
-    display: grid;
-    gap: 0.5rem;
-    justify-self: stretch;
-    margin-top: 2.2rem;
-  }
-  .pv__bars i {
-    width: calc(var(--w) * 100%);
-    min-width: 3px;
-    height: 0.9rem;
-    border-radius: 2px;
-    background: var(--dim);
-  }
-  .pv__bars i + i {
-    background: var(--accent-solid);
-  }
-  .pv__post .pv__hook {
-    display: -webkit-box;
-    max-width: 62ch;
-    margin-top: 2rem;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    line-height: 1.6;
-    color: var(--dim);
   }
 
-  /* A phone: each post two lines, the title, then its date and result. */
   @media (max-width: 59.99rem) {
-    .wr,
-    .wr li {
-      display: block;
-    }
-    .wr__row {
-      grid-template-columns: max-content minmax(0, 1fr);
-      /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
-      grid-template-areas: "title title" "date stat";
-      gap: 0.2rem 0.9rem;
-      padding-block: 0.5rem;
-    }
     .wr__title {
-      grid-area: title;
       white-space: normal;
-    }
-    .wr__date {
-      grid-area: date;
-      text-align: left;
-    }
-    .wr__stat {
-      position: static;
-      width: auto;
-      height: auto;
-      overflow: visible;
-      clip-path: none;
-      display: block;
-      grid-area: stat;
-      justify-self: end;
-      white-space: nowrap;
-    }
-    .wr__stat b {
-      font-weight: 500;
     }
   }
 </style>

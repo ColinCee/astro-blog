@@ -4,7 +4,7 @@
     "order": 1,
     "repo": "github.com/ColinCee/GVGAI-Dissertation",
     "href": "https://github.com/ColinCee/GVGAI-Dissertation",
-    "desc": "game AI, 2018 and 2026",
+    "language": "java",
     "caption": "reward over time, sketched"
   },
   {
@@ -12,7 +12,7 @@
     "order": 2,
     "repo": "flight-tracker-at-home.pages.dev",
     "href": "https://flight-tracker-at-home.pages.dev",
-    "desc": "London airspace, live",
+    "language": "typescript",
     "caption": "london airspace",
     "note": "radar simulated here"
   },
@@ -21,7 +21,7 @@
     "order": 3,
     "repo": "github.com/ColinCee/homelab",
     "href": "https://github.com/ColinCee/homelab",
-    "desc": "one mini-PC, {stacks}",
+    "language": "python",
     "caption": "what runs on it"
   },
   {
@@ -29,7 +29,7 @@
     "order": 4,
     "repo": "github.com/ColinCee/anki-chinese",
     "href": "https://github.com/ColinCee/anki-chinese",
-    "desc": "my Mandarin deck",
+    "language": "python",
     "caption": "a card from the deck"
   },
   {
@@ -37,7 +37,7 @@
     "order": 5,
     "repo": "github.com/ColinCee/astro-blog",
     "href": "https://github.com/ColinCee/astro-blog",
-    "desc": "this site",
+    "language": "astro",
     "caption": "how this page reached you"
   }
 ]

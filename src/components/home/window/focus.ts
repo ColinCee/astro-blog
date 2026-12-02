@@ -1,5 +1,5 @@
-// The window's one focus: a single panel at a time takes the accent
-// (is-focus). With a pointer it follows the pointer; the keyboard takes it
+// The window's one focus: a single list or figure at a time takes the accent
+// (is-focus); fastfetch never does, its keys being purple already. With a pointer it follows the pointer; the keyboard takes it
 // wherever it goes; on a phone or a touch screen, where nothing hovers, it
 // follows the scroll: the panel at the middle of the screen.
 import type { WindowCtx } from "./context";
@@ -13,24 +13,20 @@ export function makeFocus(
   const byScroll = () => narrow.matches || touch.matches;
   // Asked for each time: the lower half renames its panels when the layout
   // changes between a picker and a stack.
-  const panels = () => app.querySelectorAll<HTMLElement>(".pn");
+  const FOCUSABLE = ".pn:not(.pn--who)";
+  const panels = () => app.querySelectorAll<HTMLElement>(FOCUSABLE);
   const heard: (() => void)[] = [];
   let cur = "";
 
-  // The main panel shows what the last list to have the focus has open:
-  // the posts' readout, or the projects' figure (the figure itself counts as
-  // the projects). Only a list taking the focus changes it.
   const set = (name: string) => {
     cur = name;
     for (const p of panels())
       p.classList.toggle("is-focus", p.dataset.pn === name);
-    if (name === "writing") app.dataset.main = "writing";
-    else if (name === "pick" || name === "fig") app.dataset.main = "pick";
     for (const fn of heard) fn();
   };
 
   const rest = () => {
-    const at = document.activeElement?.closest<HTMLElement>(".pn");
+    const at = document.activeElement?.closest<HTMLElement>(FOCUSABLE);
     return (at && app.contains(at) && at.dataset.pn) || "writing";
   };
 
@@ -59,14 +55,16 @@ export function makeFocus(
   app.addEventListener("pointerover", (e) => {
     if (boot.running() || byScroll()) return;
     if (keyed && e.clientX === lastX && e.clientY === lastY) return;
-    const name = (e.target as Element).closest<HTMLElement>(".pn")?.dataset.pn;
+    const name = (e.target as Element).closest<HTMLElement>(FOCUSABLE)?.dataset
+      .pn;
     if (name && name !== cur) set(name);
   });
   app.addEventListener("pointerleave", () => {
     if (!boot.running() && !byScroll()) set(rest());
   });
   app.addEventListener("focusin", (e) => {
-    const name = (e.target as Element).closest<HTMLElement>(".pn")?.dataset.pn;
+    const name = (e.target as Element).closest<HTMLElement>(FOCUSABLE)?.dataset
+      .pn;
     if (name) {
       keyed = true;
       set(name);

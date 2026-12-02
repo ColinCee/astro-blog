@@ -4,7 +4,7 @@
 import { getCollection } from "astro:content";
 import { isStacks, type Stack } from "../../../../worker/stacks";
 import snapshot from "../../../data/homelab-stacks.snapshot.json";
-import { barsOf, hookOf } from "./readout";
+import type { Language } from "./languages";
 
 export interface HomePost {
   /** The post's id, which is also its file name and the end of its URL. */
@@ -19,12 +19,6 @@ export interface HomePost {
   /** The result itself; empty when the post has none. */
   after: string;
   label: string;
-  /** The post's opening, as plain text: its first paragraph that reads on
-   * its own, without the sentences that point at a figure. */
-  hook: string;
-  /** The old and new values as shares of the larger, when both are amounts
-   * of one kind ("428 s → 23 s" is [1, 0.05]); for the pair of bars. */
-  bars?: [number, number];
 }
 
 let posts: Promise<HomePost[]> | undefined;
@@ -52,8 +46,6 @@ export function homePosts(): Promise<HomePost[]> {
           before: after ? before : undefined,
           after: after ?? before,
           label: post.data.statLabel ?? "",
-          bars: after ? barsOf(before, after) : undefined,
-          hook: hookOf(post.body),
         };
       }),
   );
@@ -65,7 +57,7 @@ export interface HomeProject {
   id: string;
   repo: string;
   href: string;
-  desc: string;
+  language: Language;
   caption: string;
   /** A second line under a figure, where the data has one. */
   note?: string;
@@ -76,18 +68,11 @@ export async function homeProjects(): Promise<HomeProject[]> {
   const all = (await getCollection("projects")).sort(
     (a, b) => a.data.order - b.data.order,
   );
-  // "{stacks}" is the one count a line can say (Desc.astro); any other
-  // brace would be printed as written.
-  for (const { id, data } of all)
-    if (/[{}]/.test(data.desc.replace("{stacks}", "")))
-      throw new Error(
-        `src/data/projects.json: "${id}" has desc "${data.desc}". The only count it can say is "{stacks}", the home lab's stacks in words.`,
-      );
   return all.map(({ id, data }) => ({
     id,
     repo: data.repo,
     href: data.href,
-    desc: data.desc,
+    language: data.language,
     caption: data.caption,
     note: data.note,
   }));
@@ -107,7 +92,7 @@ export function homeStacks(): Promise<Stack[]> {
 
 // The two numbers the home server reports for flight-tracker (the keys are
 // /homelab.json's, worker/index.ts), with the words that go with each. Said
-// in the picker's readout and under the stacked radar, so kept in one place.
+// beside the radar and under the stacked radar, so kept in one place.
 export const flightCounts = [
   {
     stat: "tracking",

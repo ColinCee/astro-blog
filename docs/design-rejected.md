@@ -79,18 +79,25 @@ A row with a quote is his decision, in his words. A row marked shown and not pic
 
 ## Home page window (Dec 2026)
 
-Chosen: lazygit's layout ("Most of the good tools like LazyDocker and LazyGit have a sidebar and then a main container on the right. Can we mimic that instead?"), two lists beside one main panel, with Shipped as a chart under the window (DESIGN.md, Home window and Shipped). Shown as working variations on the dev server; none kept in the repo.
+Chosen: fastfetch and the projects beside the posts, the open figure under both, with Shipped as a chart under the window (DESIGN.md, Home window and Shipped). Shown as working variations on the dev server; none kept in the repo.
 
 | Idea | Why it was dropped |
 |---|---|
-| fastfetch (names, role, work since, post count beside the favicon) | "remove posts count from fast fetch and maybe work as well. To keep things tidy." The hero says the name and role. |
+| fastfetch's work since and post count | "remove posts count from fast fetch and maybe work as well. To keep things tidy." |
 | The skills panel (a block a year per skill) | "I think skills we should probably just remove and replace it with something better if you can't interactively hover over it and show something." |
 | The Glasgow weather panel, and read times on the post rows | "Remove the weather", "Maybe remove the reading time". |
 | Numbers on the post rows, year rules, "1 of N" positions and key hints in the borders | "I don't think we need numbering for blog posts as long as it's sorted by date." The keys are said once, in the line along the bottom. |
 | A project's counts under the project list, its description again in the figure's border, "5 built outside of work" | "I hate duplication": the figure beside it already shows them. |
 | Grey marks tying a project to its posts in the writing list | Read as a stray scroll bar ("I don't know why there's a mini scroll bar that appears in the writing section"). |
-| The post's result restated on its row beside the main panel, with its slug, date and read time | Said twice. The row is date and title; the panel has the result (on a phone, where there is no panel, the row keeps it). |
 | Shipped inside the terminal (month bars and each month's days as panels) | "Maybe the shipped and projects shouldn't be terminals at all". It is a chart section under the window. |
+| Each post's first chart in a panel beside the posts | "Can we not do that? It doesn't look nice." |
+| lazygit's layout (two lists beside one main panel), and recolouring it: by role as lazygit does (green focus, blue selection, cyan names), or a hue per panel with a gradient title bar | "I don't think lazy git for writing makes sense. Like the panel, because it just doesn't look nice." A purple-tinted window (plum) was shown beside them and not picked. |
+| The window as a shell session (no panels: `fastfetch`, `ls -t writing/` and `ls projects/` typed at a prompt) | Shown beside fastfetch, not picked: "probably the fetch one". |
+| The window as a lighter grey slab on the page | "gray just feels like no color at all". It is the page's black with a purple edge. |
+| Other window colours: blue-black (Night), navy, black with purple panel lines, powerline title tabs, purple lines with a glow | Shown beside the black with a purple edge, not picked: "black edge looks the best". |
+| A post's result on its row (with its slug and read time), or in a panel beside the posts with its bars and opening | "remove the, on the writing side, the stat highlights to make it less bloated". The result is said aloud only. |
+| A line of words beside each project ("game AI, 2018 and 2026", "this site") | "cut it": most of it repeated the name or the figure. |
+| Beside each project: its language as a word, the year it started, weekly commit bars, or its last commit date | Shown beside the language logo alone, not picked: "Icon only". |
 | Shipped as a calendar heatmap of days | "It's kind of the GitHub one. But it doesn't show you trend over time, which is what I wanted." Twelve monthly bars and two big numbers instead. |
 | The window split into separate windows with gaps, or with a heading over each | Shown, not picked; the lazygit layout came after. |
 | A home page without the terminal (tiles, a chat, an experience list) | "none of these really shout outs is very unique to me. That's why I would like to have a terminal." |
@@ -118,11 +125,11 @@ Chosen: lazygit's layout ("Most of the good tools like LazyDocker and LazyGit ha
 |---|---|
 | One accent on both values of a stat ("12 h → 11 min" all coloured) | Two coloured things per glance; only the new value gets the colour. |
 | Flat colour fields (blue stage, lime result, caps type) | Disliked outright. |
-| Three semantic hues (green better, amber cost, blue link) on one page | Attention pulled everywhere; one accent plus status dots instead. Still out. Nov 2026: the home window's small print takes four hues, but by the kind of thing it is (a key, a date, a quantity, a path), never a meaning, and only inside the window. |
+| Three semantic hues (green better, amber cost, blue link) on one page | Attention pulled everywhere; one accent plus status dots instead. Still out. The home window's small print takes three hues, by the kind of thing it is (a key, a date or path, a quantity), never a meaning, and only inside the window. |
 | Always-dark terminal on the light page | Questioned; the terminal follows the theme. |
 | Green as the one accent | Reads as pass/fail; indigo-blue chosen. |
 | Pill-shaped buttons and 16–20px corners | "Overly rounded"; 8px chosen. |
-| Four-hue palette, stronger spacing scale, wider breakout figures | See DESIGN.md, where each is noted at the rule it informed. The four-hue palette is still out for the site; the home window's four hues (Nov 2026) are the code theme's, on its small print only (DESIGN.md, the Window Hues Exception). |
+| Four-hue palette, stronger spacing scale, wider breakout figures | See DESIGN.md, where each is noted at the rule it informed. The four-hue palette is still out for the site; the home window's three hues are the code theme's, on its small print only (DESIGN.md, the Window Hues Exception). |
 | Striking through the old value of a stat ("~~428 s~~ → 23 s") | The arrow already says it changed; the strike read as an error. Old value grey instead. |
 | Striking through anything, e.g. the rule a condition switches off (easyJet post) | "Really hard to read" (Nov 2026). Never strike text through: grey it and say what happened in a word ("switched off"). |
 | Bold punchlines in the one-liners (Sora 400 in a 200 line) | Heavier Sora reads thick next to the thin voice; the punchline is violet at 300 instead, one violet thing per line. |
@@ -133,7 +140,7 @@ Chosen: lazygit's layout ("Most of the good tools like LazyDocker and LazyGit ha
 | A caption over the one-liner ("today's one-liner") and the next line faint under it | Both distracting; the time-left bar and the count say another is coming (31 Oct 2026). |
 | Scale bars under each stat on the blog index | Too noisy beside the stats; the numbers say it on their own (31 Oct 2026). |
 | The prompt mark (`>_`) as the favicon; a cc monogram, 張, a caret or c/ instead | The prompt read as code, not as the site, and its thin strokes blurred at 16px. Before → after won: the site's stat as a mark (31 Oct 2026; sheet in comps/logo-ideas.html). |
-| A purple result on every row of the home terminal; two purple things in one project figure | The terminal outshouted the page; one purple per figure (the result keeps it) (31 Oct 2026). Still out on the rows. Dec 2026: the home window's main panel shows one post's result, purple as a post page's is, and the rows carry none (DESIGN.md, the exception to the Accent Points Rule). |
+| A purple result on every row of the home terminal; two purple things in one project figure | The terminal outshouted the page; one purple per figure (the result keeps it) (31 Oct 2026). Still out: the home window's rows carry no result. |
 | The headline (name, page title, blog rows) rising in without the fade, so LCP counts it at first paint | Less visually interesting; the fade is design, not load time. The speed tests measure with motion off instead (31 Oct 2026). |
 
 ## Posts

@@ -1,14 +1,12 @@
 ---
-// The homepage's set piece: one terminal window, titled ~/ColinOS, laid out
-// as lazygit and lazydocker are: lists down the left (the posts, then the
-// projects) and one main panel on the right showing the one the pointer or
-// keyboard is on. Each panel is a component in window/; this file is the
-// frame, the grid they sit in and the few rules they all share.
+// The homepage's set piece: one terminal window, titled ~/ColinOS. Each panel
+// is a component in window/; this file is the frame, the grid they sit in and
+// the few rules they all share.
 //
 // Everything is in the HTML. The scripts (window/main.ts) only change text,
 // attributes and classes, so without them the window is whole and at rest:
-// every post listed, the newest one's result beside them, and the five
-// projects one under another.
+// every post listed and the five projects one under another.
+import Fetch from "./window/Fetch.astro";
 import Figures from "./window/Figures.astro";
 import Picker from "./window/Picker.astro";
 import Writing from "./window/Writing.astro";
@@ -31,7 +29,7 @@ import Writing from "./window/Writing.astro";
     {/* Sets the window's starting state before the first paint, so nothing
          is seen to change when the module script arrives:
          - data-live: scripts run here. The projects are a picker (a list,
-           with the open one's figure as the main panel) only under
+           with the open one's figure under it) only under
            .win__app[data-live] at 60rem and wider; without it they are five
            panels one under another.
          - is-boot: the opening round is about to play, so the panels wait
@@ -74,6 +72,7 @@ import Writing from "./window/Writing.astro";
         );
       }
     </script>
+    <Fetch />
     <Writing />
     <Picker />
     <Figures />
@@ -94,17 +93,21 @@ import Writing from "./window/Writing.astro";
   .win {
     --win-sel: var(--hover);
     --win-pad: 0.9rem;
-    /* The code theme's hues, used as a highlighter would: keys, dates and
-       paths. Small print only; never a title, a result or a fill. */
+    /* The code theme's hues, used as a highlighter would: keys, dates (and
+       paths, which share their blue) and quantities. Small print only; never a
+       title, a result or a fill. */
     --win-key: var(--syn-type);
     --win-date: var(--syn-fn);
     --win-num: var(--syn-num);
-    --win-path: var(--syn-str);
+    --raised: var(--window);
+    --inset: var(--window);
 
     max-width: var(--w-poster);
     margin: 0 auto;
     background: var(--raised);
     border-radius: var(--r);
+    outline: 1px solid var(--accent-line);
+    outline-offset: -1px;
     overflow: clip;
     animation: rise var(--dur-slow) var(--ease-out) var(--stagger) both;
   }
@@ -113,6 +116,7 @@ import Writing from "./window/Writing.astro";
     align-items: center;
     gap: 0.7rem;
     padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--line);
     background: var(--inset);
     font-family: var(--mono);
     font-size: var(--text-sm);
@@ -129,9 +133,8 @@ import Writing from "./window/Writing.astro";
     background: var(--line);
   }
 
-  /* Under 60rem, or without the script: one column, the posts and then the
-     projects as panels of their own. The readout beside the posts needs the
-     second column, so it waits for 60rem. */
+  /* Under 60rem: one column, fastfetch, the posts and then the projects as
+     panels of their own. */
   .win__app {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -146,15 +149,16 @@ import Writing from "./window/Writing.astro";
   @media (min-width: 60rem) {
     .win__app {
       grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-      grid-template-areas: "writing main";
-      gap: 0.6rem 0.5rem;
+      grid-template-areas: "who writing";
+      gap: 1.1rem 0.9rem;
+      padding: 1.4rem 1.1rem 1rem;
     }
-    /* With the script the projects are a list under the posts, and the
-       main panel runs the height of both. */
+    /* With the script the projects are a list under fastfetch, beside the
+       posts, and the open project's figure runs under both. */
     .win__app[data-live] {
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto 1fr auto auto;
       /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
-      grid-template-areas: "writing main" "pick main" "keys keys";
+      grid-template-areas: "who writing" "pick writing" "fig fig" "keys keys";
       padding-bottom: 0.5rem;
     }
   }
@@ -189,7 +193,7 @@ import Writing from "./window/Writing.astro";
   }
   .win__keys a {
     margin-left: auto;
-    color: var(--win-path);
+    color: var(--win-date);
   }
 </style>
 
@@ -265,42 +269,31 @@ import Writing from "./window/Writing.astro";
     max-width: calc(100% - 1.2rem);
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--win-path);
+    color: var(--win-date);
     transform: translateY(52%);
   }
 
-  /* A list panel's number, as lazygit numbers its panels. */
-  :where(.win) .pn__n {
-    margin-right: 1ch;
-  }
-
-  /* The focused list: the window's one accent. The readout beside the
-     posts only restates the selected one, so it never takes it. */
-  .win .pn.is-focus:not(.pn--pv) {
+  /* The focused list: the window's one accent. */
+  .win .pn.is-focus {
     border-color: var(--accent);
   }
-  .win .pn.is-focus:not(.pn--pv) > .pn__t {
+  .win .pn.is-focus > .pn__t {
     color: var(--accent);
   }
   /* A phone, or anything without hover: the focus is the title alone (a
      purple box the height of the writing list is too much there). */
   @media (max-width: 45.99rem), (hover: none) {
-    .win .pn.is-focus:not(.pn--pv) {
+    .win .pn.is-focus {
       border-color: var(--line);
     }
   }
 
-  /* The main panel, beside the lists from 60rem: the selected post's
-     readout, or, with the script and while the projects have the focus
-     (data-main, set by focus.ts), the open project's figure. */
   @media (min-width: 60rem) {
-    .win .pn--pv,
-    .win__app[data-live] .pn--fig {
-      grid-area: main;
+    .win .pn--who {
+      grid-area: who;
     }
-    .win__app[data-live][data-main="pick"] .pn--pv,
-    .win__app[data-live]:not([data-main="pick"]) .pn--fig {
-      display: none;
+    .win__app[data-live] .pn--fig {
+      grid-area: fig;
     }
   }
 

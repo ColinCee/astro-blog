@@ -14,6 +14,7 @@ type Round = {
     writing: boolean;
     focus: (string | undefined)[];
     row: number;
+    who: number;
   } | null;
 };
 
@@ -57,6 +58,8 @@ test.describe("laptop", () => {
             ].map((p) => p.dataset.pn),
             // Shown from the first paint, only dimmed: never 0, not yet 1.
             row: Number(getComputedStyle(one(".wr__row")).opacity),
+            // fastfetch prints at once, as the real one does.
+            who: Number(getComputedStyle(one(".ff__kv > div")).opacity),
           };
         }
       }).observe(document, {
@@ -79,6 +82,7 @@ test.describe("laptop", () => {
     ]);
     expect(mid!.row).toBeGreaterThan(0);
     expect(mid!.row).toBeLessThan(1);
+    expect(mid!.who, "fastfetch is not dimmed").toBe(1);
 
     // Done: nothing is left dim, and the focus rests on writing alone.
     await settled(page);
@@ -93,8 +97,7 @@ test.describe("laptop", () => {
           ),
       )
       .toEqual([]);
-    // The readout beside the posts shares their name and their focus.
-    await expect(page.locator(".pn.is-focus:not(.pn--pv)")).toHaveCount(1);
+    await expect(page.locator(".pn.is-focus")).toHaveCount(1);
     await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
     // The open figure took its turn in the round, and draws once the
     // picker brings it up and it is seen.

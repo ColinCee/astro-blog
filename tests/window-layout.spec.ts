@@ -50,15 +50,14 @@ const answered = (page: Page) =>
     /^(live|last seen|offline)/,
   );
 
-// Beside the lists one thing is in the main panel at a time: the selected
-// post's readout or the open project's figure. Changing it must change what
-// is in that place and nothing around it: a list whose rows shift under the
-// pointer picks the wrong row, and a window that changes height moves the
-// page below it.
+// Under the lists one project's figure shows at a time. Changing it, or
+// the selected post, must change nothing around it: a list whose rows shift
+// under the pointer picks the wrong row, and a window that changes height
+// moves the page below it.
 test.describe("beside the picker", () => {
   for (const width of [960, 1100, 1280, 1440])
     for (const live of [true, false])
-      test(`${width}, home lab ${live ? "answering" : "missing"}: the lists and the window keep their size whatever the main panel shows`, async ({
+      test(`${width}, home lab ${live ? "answering" : "missing"}: the lists and the window keep their size whatever is open`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -71,13 +70,13 @@ test.describe("beside the picker", () => {
           page.locator(".win").evaluate(async (win) => {
             await document.fonts.ready;
             const top = win.getBoundingClientRect().top;
-            const main = [
-              ...win.querySelectorAll<HTMLElement>(".pn--pv, .pn--fig"),
+            const figs = [
+              ...win.querySelectorAll<HTMLElement>(".pn--fig"),
             ].filter((el) => el.offsetParent);
             const out: Record<string, number> = {
               "the window's height": win.getBoundingClientRect().height,
-              "main panels": main.length,
-              "the main panel's height": main[0].getBoundingClientRect().height,
+              "figures shown": figs.length,
+              "the figure's height": figs[0].getBoundingClientRect().height,
             };
             win.querySelectorAll(".wr__row, .pk__row").forEach((row, i) => {
               out[`row ${i + 1}'s top`] = row.getBoundingClientRect().top - top;
@@ -96,8 +95,7 @@ test.describe("beside the picker", () => {
         const rows = page.locator(".wr [data-post]");
         for (const [i, row] of (await rows.all()).entries()) {
           await row.hover();
-          await expect(page.locator(".pn--pv")).toBeVisible();
-          await expect(page.locator(`[data-pv="${i}"]`)).toBeVisible();
+          await expect(row).toHaveClass(/is-sel/);
           sizes.push([`post ${i + 1}`, await measure()]);
         }
         // Each against the first project's, by name, so a failure says what
@@ -110,7 +108,7 @@ test.describe("beside the picker", () => {
             if (Math.abs(by) > 0.5)
               moved.push(`${who}: ${what} by ${by.toFixed(1)}px`);
           }
-        expect(first["main panels"]).toBe(1);
+        expect(first["figures shown"]).toBe(1);
         expect(Object.keys(first).length).toBe(
           3 + (await rows.count()) + projects.length,
         );

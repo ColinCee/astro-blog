@@ -1,8 +1,8 @@
 // The window's opening round. Every panel is there from the first paint,
 // dimmed (Window.astro's inline script sets is-boot). Where the picker
-// shows, the focus goes to it, so the open project's figure fills the main
-// panel, and then up to writing; each panel fills as it is reached (is-on),
-// the lists row by row. Then it rests on writing, its readout beside it.
+// shows, the focus goes to it, so the open project's figure fills under the
+// lists, and then up to writing; each panel fills as it is reached (is-on),
+// the lists row by row. Then it rests on writing.
 //
 // This file keeps the time. What a visit does to a panel is that panel's own
 // business (onVisit); the dimming itself is CSS.

@@ -2,19 +2,11 @@
 // The design system, as a page of the site itself: principles, colours (drawn
 // from the real tokens), type, shape, marks and the posts kit. Dev only: it is
 // the reference while the redesign is built, not part of the site.
-import Desc from "../components/home/window/Desc.astro";
-import { homePosts, homeProjects } from "../components/home/window/data";
+import Window from "../components/home/Window.astro";
 import StatArrow from "../components/site/StatArrow.astro";
 import Base from "../layouts/Base.astro";
 
 if (import.meta.env.PROD) return Astro.redirect("/");
-
-// The home window sample below is drawn from the real posts and projects,
-// as the window is, so it is never a post behind.
-const posts = await homePosts();
-const first = posts[0];
-const rows = posts.slice(0, 3);
-const projects = (await homeProjects()).slice(0, 2);
 
 // The proposed foundations (Foundations, below), in px at the 16px root. Each
 // is fitted to the values the site already uses, then cut to as few steps as
@@ -98,10 +90,9 @@ const corners = [
       </li>
       <li>
         <b>A post's result is said in one place.</b>
-        On the home page that is the window's main panel while the post is
-        selected (on a phone, its row). Nothing on the page is said twice: the
-        main panel adds to the row that opened it and never repeats it, and a
-        label never restates its figure.
+        On the home page the window's rows say it aloud only; on screen a row is
+        its date and title. Nothing on the page is said twice: a label never
+        restates its figure.
       </li>
       <li>
         <b>Motion has a cause.</b>
@@ -597,70 +588,23 @@ const corners = [
     <h2>Home window</h2>
     <p>
       The homepage's set piece: one terminal app, <code>~/ColinOS</code>, made
-      of hairline panels, laid out like lazygit: two lists on the left, the main
-      panel on the right showing what the focused list has selected, and a line
-      of keys under them. Outside code blocks it is the one place the site is
-      framed, dense and coloured beyond the accent, and none of it travels to
-      another page. Which of its rules Colin decided and which are inferred from
-      the version he picked is in DESIGN.md, How the home page grows. The sample
-      is drawn from the real posts.
+      of hairline panels: fastfetch and the projects on the left, the posts on
+      the right, the open project's figure under both and a line of keys under
+      that. Outside code blocks it is the one place the site is framed, dense
+      and coloured beyond the accent, and none of it travels to another page.
+      Which of its rules Colin decided and which are inferred from the version
+      he picked is in DESIGN.md, How the home page grows. This is the real
+      window.
     </p>
-    <div class="hw">
-      <div class="hw__pn hw__pn--list hw__pn--writing is-focus">
-        <span class="hw__lbl hw__lbl--t"
-          ><span class="hw__n">[1]</span>writing</span
-        >
-        {rows.map((p, i) => (
-          <p class:list={["hw__row", { "is-sel": i === 0 }]}>
-            <span class="hw__date">{p.date}</span>
-            <span class="hw__title">{p.title}</span>
-          </p>
-        ))}
-      </div>
-      <div class="hw__pn hw__pn--list hw__pn--pick">
-        <span class="hw__lbl hw__lbl--t"
-          ><span class="hw__n">[2]</span>projects</span
-        >
-        {projects.map((p) => (
-          <p class="hw__row">
-            <span class="hw__name">{p.id}</span>
-            <span class="hw__desc">
-              <Desc text={p.desc} />
-            </span>
-          </p>
-        ))}
-      </div>
-      {first && (
-        <div class="hw__pn hw__pn--main">
-          <span class="hw__lbl hw__lbl--t">
-            <span class="hw__n">[0]</span>~/writing
-          </span>
-          {/* biome-ignore format: a line break would show as a space beside the value */}
-          <p class="hw__stat">{first.before && <span class="f">{first.before} <StatArrow /></span>}{first.after && <b>{first.after}</b>}</p>
-          {/* biome-ignore format: no space around the arrow but its own margin */}
-          <p class="hw__cap">{first.label.split("→").map((part, k) => (<>{k > 0 && <StatArrow />}{part.trim()}</>))}</p>
-          {first.bars && (
-            <div class="hw__bars">
-              <i style={`--w:${first.bars[0]}`} />
-              <i style={`--w:${first.bars[1]}`} />
-            </div>
-          )}
-          {first.hook && <p class="hw__hook">{first.hook}</p>}
-        </div>
-      )}
-      <p class="hw__keys">
-        <span><span class="hw__key">j k</span> select</span>
-        <span><span class="hw__key">enter</span> open</span>
-        <span>all posts →</span>
-      </p>
-    </div>
+    <Window />
     <div class="grid hw-notes">
       <div class="card">
         <h3>the panel</h3>
         <p>
-          A 1px frame (ink at 17%), 6px corners, no fill. The title sits in the
-          top border, numbered as lazygit numbers its panels; a figure's corners
-          may take its link or its live note.
+          A 1px frame (ink at 16%), 6px corners, no fill, on the page's own
+          black: the window is drawn by its purple edge (the accent at 40%), not
+          set apart as a lighter grey. The title sits in the top border; a
+          figure's corners may take its link or its live note.
         </p>
         <p class="f">
           the only bordered panels on the site; a new one is a Panel in the
@@ -672,39 +616,36 @@ const corners = [
         <p>
           One list at a time takes the accent on its border and title. It
           follows the pointer or the keyboard; on a phone only the title turns.
-          The main panel never takes it.
         </p>
         <p class="f">
-          it moves, it never multiplies. The window's other purple is the
-          selected post's result; with the hero's highlight that is three on the
-          first screen, the one exception to one purple per glance
+          it moves, it never multiplies. The window's edge and fastfetch's keys
+          and logo are its other purples, the one exception to one purple per
+          glance
         </p>
       </div>
       <div class="card">
-        <h3>the selected band · the main panel</h3>
+        <h3>the rows</h3>
         <p>
-          The chosen row of a list sits on ink at 6%. The main panel shows what
-          the focused list has selected: a post's result large in Sora, what it
-          measures, the old and new values as two bars, and its opening; or the
-          open project's figure.
+          The chosen row of a list sits on ink at 8%. A post is its date and
+          title, its result said aloud only. A project is its name and its main
+          language's logo; its figure runs under the lists.
         </p>
         <p class="f">
-          it adds to the row and never repeats it; the row keeps only its date
-          and title. It stays with the last list the pointer or keys were in
+          a figure adds to its row and never repeats it. A line of words beside
+          a project, or its year, activity or last commit, was tried and cut
         </p>
       </div>
       <div class="card">
-        <h3>small print · four hues</h3>
+        <h3>small print · three hues</h3>
         <p class="t-mono"><span class="hw__key">j k enter</span> · keys</p>
         <p class="t-mono">
           <span class="hw__date">10 Nov · 06 12 18</span>
-          · dates, time axes
+          · dates, time axes, paths
         </p>
         <p class="t-mono">
           <span class="hw__num">237 · 40</span>
           · quantities (a count, an axis tick)
         </p>
-        <p class="t-mono"><span class="hw__path">~/ColinOS</span> · paths</p>
         <p class="f">
           the code theme's hues, as a highlighter would use them: a hue says
           what kind of thing a small datum is, never good or bad. Never a title,
@@ -737,10 +678,11 @@ const corners = [
       <div class="card">
         <h3>how it grows</h3>
         <p>
-          Decided by Colin: lazygit's layout, two lists beside one main panel; a
-          post row is its date and title; nothing said twice; shipped work is a
-          chart under the window, not in it; a mouse click on a project opens
-          its link (Dec 2026).
+          Decided by Colin: fastfetch beside the posts, the projects under it
+          and the open figure under both; a post row is its date and title; a
+          project row its name and language logo; nothing said twice; shipped
+          work is a chart under the window, not in it; a mouse click on a
+          project opens its link (Dec 2026).
         </p>
         <p class="f">
           inferred from the version he picked, so ask before treating it as
@@ -1577,178 +1519,9 @@ const corners = [
   .ds .badge--danger i {
     background: var(--danger9);
   }
-  /* The home window sample: Window.astro's tone, frame, labels, band, main panel
-     and hues in small, from the same tokens (--win-* there, --hw-* here). */
-  .ds .hw {
-    --hw-bg: var(--n2);
-    --hw-line: color-mix(in oklab, var(--n12) 17%, transparent);
-    --hw-sel: color-mix(in oklab, var(--n12) 6%, transparent);
-    /* The accent's step, named so the sample shows which it is. */
-    --hw-focus: var(--v6);
-    display: grid;
-    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-    grid-template-rows: auto 1fr auto;
-    /* biome-ignore lint/correctness/noInvalidGridAreas: every row has two cells; Biome misreads strings in .astro styles */
-    grid-template-areas: "writing main" "pick main" "keys keys";
-    gap: 0.9rem 0.5rem;
-    padding: 1.1rem 0.6rem 0.6rem;
-    border-radius: var(--r);
-    background: var(--hw-bg);
-    font-family: var(--mono);
-    font-size: var(--text-md);
-    line-height: 1.6;
-  }
-  :root[data-theme="light"] .ds .hw {
-    --hw-focus: var(--v5);
-  }
   .ds .hw-notes {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     margin-top: 0.75rem;
-  }
-  .ds .hw p {
-    margin: 0;
-  }
-  .ds .hw__pn {
-    position: relative;
-    min-width: 0;
-    padding: 0.95rem 0.9rem 0.8rem;
-    border: 1px solid var(--hw-line);
-    border-radius: var(--r-ctl);
-  }
-  .ds .hw__pn--writing {
-    grid-area: writing;
-  }
-  .ds .hw__pn--pick {
-    grid-area: pick;
-  }
-  .ds .hw__pn--main {
-    grid-area: main;
-    display: grid;
-    align-content: center;
-    justify-items: start;
-    padding: 1.6rem 1.8rem;
-  }
-  /* A list's rows run to the frame and pad themselves. */
-  .ds .hw__pn--list {
-    padding-inline: 0;
-    padding-bottom: 0.5rem;
-  }
-  .ds .hw__pn.is-focus {
-    border-color: color-mix(in oklch, var(--hw-focus) 72%, transparent);
-  }
-  .ds .hw__lbl {
-    position: absolute;
-    padding: 0 0.5rem;
-    background: var(--hw-bg);
-    font-size: var(--text-sm);
-    line-height: 1;
-    white-space: nowrap;
-    color: var(--dim);
-  }
-  .ds .hw__lbl--t {
-    top: 0;
-    left: 0.6rem;
-    transform: translateY(-55%);
-  }
-  .ds .hw__pn.is-focus > .hw__lbl--t {
-    color: var(--accent);
-  }
-  .ds .hw__n {
-    margin-right: 1ch;
-  }
-  .ds .hw__row {
-    display: flex;
-    align-items: baseline;
-    gap: 1.05rem;
-    padding: 0.45rem 0.9rem;
-  }
-  .ds .hw__row.is-sel {
-    background: var(--hw-sel);
-  }
-  .ds .hw__row > * {
-    white-space: nowrap;
-  }
-  .ds .hw__date {
-    font-size: var(--text-sm);
-  }
-  .ds .hw__title,
-  .ds .hw__desc {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .ds .hw__name,
-  .ds .hw__desc {
-    color: var(--dim);
-  }
-  .ds .hw__desc {
-    text-align: right;
-  }
-  .ds .hw__stat {
-    font-family: var(--head);
-    font-size: var(--text-headline);
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-  .ds .hw__stat b {
-    font-weight: 600;
-    color: var(--accent);
-  }
-  .ds .hw__cap {
-    margin-top: 0.8rem;
-    color: var(--dim);
-  }
-  .ds .hw__bars {
-    display: grid;
-    gap: 0.4rem;
-    justify-self: stretch;
-    margin-top: 1.6rem;
-  }
-  .ds .hw__bars i {
-    width: calc(var(--w) * 100%);
-    min-width: 3px;
-    height: 0.75rem;
-    border-radius: 2px;
-    background: var(--dim);
-  }
-  .ds .hw__bars i + i {
-    background: var(--accent-solid);
-  }
-  .ds .hw__hook {
-    display: -webkit-box;
-    max-width: 62ch;
-    margin-top: 1.6rem;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    color: var(--dim);
-  }
-  .ds .hw__keys {
-    grid-area: keys;
-    display: flex;
-    gap: 2.5ch;
-    padding-inline: 0.9rem;
-    font-size: var(--text-sm);
-    color: var(--dim);
-  }
-  /* Under 60rem the window is one column: the posts, then the figures. */
-  @media (max-width: 59.99rem) {
-    .ds .hw {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: none;
-      grid-template-areas: none;
-    }
-    .ds .hw__pn--pick,
-    .ds .hw__pn--main,
-    .ds .hw__keys {
-      display: none;
-    }
-    .ds .hw__pn--writing {
-      grid-area: auto;
-    }
   }
   .ds .hw__key {
     color: var(--syn-type);
@@ -1758,9 +1531,6 @@ const corners = [
   }
   .ds .hw__num {
     color: var(--syn-num);
-  }
-  .ds .hw__path {
-    color: var(--syn-str);
   }
   .ds .dot {
     display: inline-block;
