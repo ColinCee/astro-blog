@@ -1,5 +1,5 @@
 {
-  "note": "The home lab's Compose stacks and their services as https://colincheung.dev/homelab.json listed them on 2 Dec 2026. The home lab's figure shows these only when the build cannot get the server's own list from https://colincheung.dev/homelab.json (src/components/home/window/data.ts).",
+  "note": "The home lab's Compose stacks and their services as https://colincheung.dev/homelab.json listed them on 2 Dec 2026. The home lab's figure shows these until the server's own list lands in the browser (src/components/home/window/data.ts).",
   "taken": "2026-12-02",
   "stacks": [
     { "id": "backup", "services": ["backup"] },

@@ -152,38 +152,16 @@ export async function homeProjects(): Promise<HomeProject[]> {
   });
 }
 
-const LIVE = "https://colincheung.dev/homelab.json";
-let stacks: Promise<Stack[]> | undefined;
-
-// The home lab's Compose stacks in order, each with its services, as the home
-// server last said it has them deployed (/homelab.json, worker/index.ts). The
-// page asks for that list again and redraws the rows if it has changed
-// (window/stats.ts); this is what it shows until then, and without the
-// script. A build reads the live list; the dev server, and a build that
-// cannot reach it or finds no list there, use the snapshot in
-// src/data/homelab-stacks.snapshot.json, so tests see the same rows each run.
+// The home lab's Compose stacks, as the page shows them until the home
+// server's own list lands (window/stats.ts) and without the script. Never
+// fetched at build: Cloudflare's bot check answers a CI build with a 403, and
+// a build that could read it would draw rows the tests do not expect.
 export function homeStacks(): Promise<Stack[]> {
   if (!isStacks(snapshot.stacks))
     throw new Error(
       "src/data/homelab-stacks.snapshot.json: its stacks break the rules in worker/stacks.ts.",
     );
-  const fallback = (why: string) => {
-    console.warn(
-      `[home lab] ${why}: using src/data/homelab-stacks.snapshot.json, taken ${snapshot.taken}.`,
-    );
-    return snapshot.stacks;
-  };
-  stacks ??= import.meta.env.PROD
-    ? fetch(LIVE, { signal: AbortSignal.timeout(5000) })
-        .then((r) => (r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`)))
-        .then((body: { stacks?: unknown }) =>
-          isStacks(body?.stacks)
-            ? body.stacks
-            : fallback(`${LIVE} has no list of stacks`),
-        )
-        .catch((error) => fallback(`could not read ${LIVE} (${error})`))
-    : Promise.resolve(snapshot.stacks);
-  return stacks;
+  return Promise.resolve(snapshot.stacks);
 }
 
 // The two numbers the home server reports for flight-tracker (the keys are

@@ -644,8 +644,8 @@ section, How the home page grows; read that before changing the page.
   in Nov 2026, the rows' gap cut from 0.95rem to 0.7rem in the same change),
   so the window keeps its height whichever project is open. The rows come
   from the home server, so more stacks than that make the home lab taller
-  than the others again, on the next build and live in the browser, and no
-  test here sees it: the tests here draw the snapshot's seven. The homelab
+  than the others again in the browser, and no test here sees it: the tests
+  here draw the snapshot's seven. The homelab
   repo's public-stats tests stop an eighth stack until this `min-height` is
   raised and their bound with it. A stack's chips are kept to four and a
   count, so its row stays one line while its names are short.
@@ -664,8 +664,7 @@ section, How the home page grows; read that before changing the page.
   counted at build from the data centres Cloudflare's status page lists
   (`worker/edge-cities.ts`; a dated snapshot, with a warning, when the build
   cannot read it). It was a typed 330 until Nov 2026. The other numbers are
-  computed at build (posts, years, the commit) or come from the home server
-  (stacks) or read live (below). The home lab's stacks and their services
+  computed at build (posts, years, the commit) or read live (below). The home lab's stacks and their services
   are the home server's own list of what it has deployed, never typed here:
   a row shows four services as chips and then `+N`. Nothing is drawn to fill
   a space.
@@ -730,11 +729,10 @@ section, How the home page grows; read that before changing the page.
     5 minutes while the tab is showing, and again as soon as a hidden tab is
     shown. A failed fetch keeps the earlier numbers, with their age. The home
     lab's box says `all up` only while the answer is fresh.
-  - The home lab's stacks (the same answer's `stacks`): the build draws the
-    list the server last sent (a snapshot,
-    `src/data/homelab-stacks.snapshot.json`, when it cannot get one, and on
-    the dev server), and the page draws the server's list again when it
-    lands, along with every count of them. A list is what is deployed, not
+  - The home lab's stacks (the same answer's `stacks`): the build draws a
+    saved copy, `src/data/homelab-stacks.snapshot.json` (a build never
+    fetches it: Cloudflare's bot check refuses CI), and the page draws the
+    server's list when it lands, along with every count of them. A list is what is deployed, not
     what is up this minute, so it has no age; it is not news. With the same
     list nothing moves; a stack added or taken down changes the box's height
     once.
