@@ -221,7 +221,7 @@ test.describe("the picker", () => {
 });
 
 // The stacks the server says it has deployed, and the city that served the
-// visit. The page is built with the snapshot's rows (the dev server's), and
+// visit. The page is built with the snapshot's rows, and
 // draws the server's list over them when it comes.
 test.describe("the stacks and the edge", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
