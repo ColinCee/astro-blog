@@ -47,7 +47,7 @@ const note = (m: (typeof months)[number]) =>
             type="button"
             class:list={["bc__col", { "is-shown": i === last }]}
             data-i={i}
-            data-note={note(m)}
+            data-total={note(m)}
             aria-pressed={i === last ? "true" : "false"}
             aria-label={`${m.name} ${m.year}: ${m.total} merged`}
             disabled={m.total === 0}
@@ -132,7 +132,7 @@ const note = (m: (typeof months)[number]) =>
     const show = (i: number) => {
       for (const c of charts) c.hidden = c.dataset.days !== String(i);
       cols.forEach((c, j) => c.classList.toggle("is-shown", j === i));
-      note.textContent = cols[i].dataset.note ?? "";
+      note.textContent = cols[i].dataset.total ?? "";
     };
     show(kept);
     for (const [i, col] of cols.entries()) {

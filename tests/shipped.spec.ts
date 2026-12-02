@@ -25,8 +25,11 @@ test("hovering a month shows its days; leaving goes back to the kept one", async
   const first = page.locator("[data-ships] button.bc__col:enabled").first();
   const own = async (name: string) => (await first.getAttribute(name)) ?? "";
 
+  const skills = page.locator("[data-sk-note]");
+  const skillsAtRest = await skills.textContent();
   await first.hover();
-  await expect(note).toHaveText(await own("data-note"));
+  await expect(note).toHaveText(await own("data-total"));
+  await expect(skills).toHaveText(skillsAtRest ?? "");
   await expect(
     page.locator(".bc__bars[data-days]:not([hidden])"),
   ).toHaveAttribute("data-days", await own("data-i"));
@@ -36,6 +39,6 @@ test("hovering a month shows its days; leaving goes back to the kept one", async
 
   await first.click();
   await page.mouse.move(0, 0);
-  await expect(note).toHaveText(await own("data-note"));
+  await expect(note).toHaveText(await own("data-total"));
   await expect(first).toHaveAttribute("aria-pressed", "true");
 });
