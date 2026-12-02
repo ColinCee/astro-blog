@@ -1,9 +1,6 @@
 ---
-// The window's shipped pair: merged pull requests a month on the left, and
-// the open month day by day on the right. Every month's days are in the HTML;
-// the script only says which one shows. Months with none have no day chart. Hovering or focusing a month previews
-// it, a click keeps it, and leaving goes back to the kept one.
-// Data: shipped.json, written by shipped/snapshot.ts.
+// Every month's days are in the HTML, so the window is whole without the
+// script, which only says which month shows. Data: shipped/snapshot.ts.
 
 import Panel from "./Panel.astro";
 import data from "./shipped.json";
@@ -15,8 +12,17 @@ const months = data.map((m) => {
   return { name: names[mm - 1], year: y, total, days: m.days };
 });
 const last = months.length - 1;
-const mTicks = [0, 400, 800, 1200];
-const dTicks = [0, 20, 40, 60, 80];
+// Ticks on a round step that leaves headroom over the tallest bar.
+const ticks = (top: number) => {
+  const raw = Math.max(top, 1) / 3;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  const step =
+    ([1, 2, 2.5, 4, 5, 10].find((f) => f * unit >= raw) ?? 10) * unit;
+  const count = Math.floor(top / step) + 1;
+  return Array.from({ length: count + 1 }, (_, k) => k * step);
+};
+const mTicks = ticks(Math.max(...months.map((m) => m.total)));
+const dTicks = ticks(Math.max(...months.flatMap((m) => m.days)));
 const mMax = mTicks.at(-1) ?? 1;
 const dMax = dTicks.at(-1) ?? 1;
 const first = months[0];
@@ -28,8 +34,8 @@ const note = (m: (typeof months)[number]) =>
 <Panel name="ships" title="shipped" class="pn--ships">
   <span slot="tr" class="lbl lbl--tr">PRs merged a month</span>
   <div class="bc" style={`--n:${months.length}`} data-ships>
-    <span class="bc__yt" data-dim>PRs merged</span>
-    <div class="bc__plot" data-dim>
+    <span class="bc__yt">PRs merged</span>
+    <div class="bc__plot">
       {mTicks.map((t) => (
         <div class="bc__grid" style={`--y:${t / mMax}`}>
           <span>{t}</span>
@@ -52,7 +58,7 @@ const note = (m: (typeof months)[number]) =>
         ))}
       </div>
     </div>
-    <div class="bc__xs" data-dim aria-hidden="true">
+    <div class="bc__xs" aria-hidden="true">
       {months.map((m) => (
         <span>
           <span class="bc__long">{m.name}</span>
@@ -60,15 +66,17 @@ const note = (m: (typeof months)[number]) =>
         </span>
       ))}
     </div>
-    <span class="bc__xt" data-dim>month, {span}</span>
+    <span class="bc__xt">month, {span}</span>
   </div>
 </Panel>
 
 <Panel name="days" title="by day" class="pn--days">
-  <span slot="tr" class="lbl lbl--tr" data-days-note>{note(months[last])}</span>
+  <span slot="tr" class="lbl lbl--tr" data-days-note aria-live="polite"
+    >{note(months[last])}</span
+  >
   <div class="bc">
-    <span class="bc__yt" data-dim>PRs merged</span>
-    <div class="bc__plot" data-dim>
+    <span class="bc__yt">PRs merged</span>
+    <div class="bc__plot">
       {dTicks.map((t) => (
         <div class="bc__grid" style={`--y:${t / dMax}`}>
           <span>{t}</span>
@@ -98,16 +106,17 @@ const note = (m: (typeof months)[number]) =>
             style={`--n:${m.days.length}`}
             data-days={i}
             hidden={i !== last}
-            data-dim
             aria-hidden="true"
           >
-            {[1, 8, 15, 22, 29].map((d) => (
-              <span style={`grid-column:${d}`}>{d}</span>
-            ))}
+            {[1, 8, 15, 22, 29]
+              .filter((d) => d <= m.days.length)
+              .map((d) => (
+                <span style={`grid-column:${d}`}>{d}</span>
+              ))}
           </div>
         ),
     )}
-    <span class="bc__xt" data-dim>day of the month</span>
+    <span class="bc__xt">day of the month</span>
   </div>
 </Panel>
 
@@ -148,17 +157,12 @@ const note = (m: (typeof months)[number]) =>
   .pn.pn--days {
     grid-area: days;
   }
-  /* Tick labels, gridlines, bars and x labels share one grid, so each label
-     sits on its line or under its bar. */
   .bc {
     --gut: 2.6rem;
     display: grid;
     grid-template-columns: var(--gut) minmax(0, 1fr);
     font-size: var(--text-xs);
     color: var(--dim);
-  }
-  .bc[hidden] {
-    display: none;
   }
   .bc__yt {
     grid-column: 1 / -1;
@@ -230,7 +234,7 @@ const note = (m: (typeof months)[number]) =>
     line-height: 1;
     color: var(--win-num);
   }
-  /* The window's one result colour: DESIGN.md, the Accent Points Rule. */
+  /* The one purple bar inside the window: DESIGN.md, the Accent Points Rule. */
   .bc__col.is-shown i {
     background: var(--accent-solid);
   }
@@ -261,9 +265,6 @@ const note = (m: (typeof months)[number]) =>
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bc__bars--days {
-      align-items: end;
-    }
     .bc__col i,
     .bc__bars--days i {
       transition: none;

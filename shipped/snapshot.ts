@@ -1,5 +1,7 @@
 // Counts only, never repo names: private repos are included through the
-// machine's own `gh` login, so no token is stored. Run monthly:
+// machine's own `gh` login, so no token is stored. A scheduled task on
+// Colin's PC runs it on the 1st of each month and ships the JSON by pull
+// request:
 //   node shipped/snapshot.ts
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
