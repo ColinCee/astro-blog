@@ -1,8 +1,8 @@
 // The window's opening round. Every panel is there from the first paint,
 // dimmed (Window.astro's inline script sets is-boot). Where the picker
-// shows, the focus goes to it, so the open project's figure fills under the
-// lists, and then up to writing; each panel fills as it is reached (is-on),
-// the lists row by row. Then it rests on writing.
+// shows, the focus goes to it, and the open project's figure under the lists
+// draws with it, and then to writing; each panel fills as it is reached
+// (is-on), the lists row by row. Then it rests on writing.
 //
 // This file keeps the time. What a visit does to a panel is that panel's own
 // business (onVisit); the dimming itself is CSS.
@@ -41,12 +41,11 @@ export function makeBoot(
     onEnd: (fn) => ends.push(fn),
     start() {
       if (!running) return;
-      // The picker and its figure take a turn only where they show side by
-      // side; stacked, each figure plays when it is scrolled to instead.
+      // The figure takes no turn of its own: under both lists it is often
+      // below the fold, and a stop there leaves nothing on screen moving.
+      // Stacked, each figure plays when it is scrolled to instead.
       const picker = app.querySelector<HTMLElement>('[data-pn="pick"]');
-      const round = picker?.offsetParent
-        ? ["pick", "fig", "writing"]
-        : ["writing"];
+      const round = picker?.offsetParent ? ["pick", "writing"] : ["writing"];
       round.forEach((name, k) => {
         setTimeout(() => visit(name), LEAD + k * BEAT);
       });

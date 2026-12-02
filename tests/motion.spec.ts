@@ -9,6 +9,8 @@ import { projects } from "./home.ts";
 // What the page itself notes of the opening round, as it happens.
 type Round = {
   order: string[];
+  // Each panel the focus stops on in the round, and whether it was on screen.
+  stops: { name: string; seen: boolean }[];
   mid: {
     boot: boolean;
     writing: boolean;
@@ -36,12 +38,24 @@ test.describe("laptop", () => {
     // the panels fill in is kept the same way.
     await page.addInitScript(() => {
       const w = window as unknown as { round: Round };
-      w.round = { order: [], mid: null };
+      w.round = { order: [], stops: [], mid: null };
       const one = (sel: string) => document.querySelector<HTMLElement>(sel)!;
       new MutationObserver((records) => {
         for (const r of records) {
           const panel = r.target as HTMLElement;
           const name = panel.dataset?.pn;
+          if (
+            name &&
+            panel.classList.contains("is-focus") &&
+            w.round.stops.at(-1)?.name !== name &&
+            one(".win__app").classList.contains("is-boot")
+          ) {
+            const box = panel.getBoundingClientRect();
+            w.round.stops.push({
+              name,
+              seen: box.top < innerHeight && box.bottom > 0,
+            });
+          }
           if (
             !name ||
             !panel.classList.contains("is-on") ||
@@ -99,19 +113,20 @@ test.describe("laptop", () => {
       .toEqual([]);
     await expect(page.locator(".pn.is-focus")).toHaveCount(1);
     await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
-    // The open figure took its turn in the round, and draws once the
+    // The open figure drew on the projects' turn, and is drawn once the
     // picker brings it up and it is seen.
     await page.locator(".pn--pick").scrollIntoViewIfNeeded();
     await page.locator(".pk__row").first().focus();
     await page.locator(".pn--fig.is-open").scrollIntoViewIfNeeded();
     await expect(page.locator(".pn--fig.is-open .fg")).toHaveClass(/is-drawn/);
 
-    // The picker, then up to writing. The figure's turn falls between the
-    // two; it is left out here because it is the lower half's code that
-    // names the figure for the round, and that loads on its own time.
-    expect(
-      (await round()).order.filter((name) => !name.startsWith("fig")),
-    ).toEqual(["pick", "writing"]);
+    // The picker, then up to writing, each on screen: a stop below the fold
+    // leaves the reader looking at dim lists with nothing moving.
+    expect((await round()).order).toEqual(["pick", "writing"]);
+    expect((await round()).stops).toEqual([
+      { name: "pick", seen: true },
+      { name: "writing", seen: true },
+    ]);
   });
 
   test.describe("reduced motion", () => {

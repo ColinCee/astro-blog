@@ -56,8 +56,7 @@ export function initProjects(ctx: WindowCtx): void {
   // from the start and only is-live follows the screen. ----
   const armed = app.classList.contains("is-armed");
   const seen = new Set<Element>();
-  // In the opening round the open figure waits for the focus to reach it, as
-  // the other panels do.
+  // In the opening round the open figure waits for the projects' turn.
   let figTurn = false;
   const play = (el: HTMLElement) => {
     if (boot.running() && picker() && !figTurn) return;
@@ -84,7 +83,7 @@ export function initProjects(ctx: WindowCtx): void {
     f.classList.remove("is-cut");
   };
   boot.onVisit((name) => {
-    if (name !== "fig") return;
+    if (name !== "pick") return;
     figTurn = true;
     playSeen();
   });
