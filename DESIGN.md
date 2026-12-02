@@ -645,8 +645,7 @@ section, How the home page grows; read that before changing the page.
   so the window keeps its height whichever project is open. The rows come
   from the home server, so more stacks than that make the home lab taller
   than the others again in the browser, and no test here sees it: the tests
-  here draw the snapshot's seven. The homelab
-  repo's public-stats tests stop an eighth stack until this `min-height` is
+  here draw the snapshot's seven. The homelab repo's public-stats tests stop an eighth stack until this `min-height` is
   raised and their bound with it. A stack's chips are kept to four and a
   count, so its row stays one line while its names are short.
 - **True, or labelled.** Everything the window draws is true, or labelled as
@@ -732,8 +731,8 @@ section, How the home page grows; read that before changing the page.
   - The home lab's stacks (the same answer's `stacks`): the build draws a
     saved copy, `src/data/homelab-stacks.snapshot.json` (a build never
     fetches it: Cloudflare's bot check refuses CI), and the page draws the
-    server's list when it lands, along with every count of them. A list is what is deployed, not
-    what is up this minute, so it has no age; it is not news. With the same
+    server's list when it lands, along with every count of them. A list is
+    what is deployed, not what is up this minute, so it has no age; it is not news. With the same
     list nothing moves; a stack added or taken down changes the box's height
     once.
   - The city that served this visit (the same answer's `edge`, named by the
