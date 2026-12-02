@@ -1,5 +1,3 @@
-// Every post's readout is already in the page, so selecting moves only
-// is-sel and `hidden`, never markup.
 import type { WindowCtx } from "./context";
 
 export function makeWriting(
@@ -8,7 +6,6 @@ export function makeWriting(
 ): { posts: WindowCtx["posts"] } {
   const panel = app.querySelector<HTMLElement>(".pn--writing")!;
   const rows = [...panel.querySelectorAll<HTMLAnchorElement>("[data-post]")];
-  const readouts = [...app.querySelectorAll<HTMLElement>("[data-pv]")];
   if (!rows.length) return { posts: { rows } };
   let sel = 0;
 
@@ -16,10 +13,8 @@ export function makeWriting(
     const n = Math.max(0, Math.min(rows.length - 1, i));
     if (n === sel) return;
     rows[sel].classList.remove("is-sel");
-    readouts[sel]?.setAttribute("hidden", "");
     sel = n;
     rows[sel].classList.add("is-sel");
-    readouts[sel]?.removeAttribute("hidden");
   };
 
   rows.forEach((row, i) => {
@@ -45,8 +40,7 @@ export function makeWriting(
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) || at.isContentEditable)
       return;
     const move = e.key === "j" || e.key === "k";
-    // Not while the main panel shows a project: the selected post is hidden.
-    const open = e.key === "Enter" && nowhere() && app.dataset.main !== "pick";
+    const open = e.key === "Enter" && nowhere();
     if ((!move && !open) || !live()) return;
     if (move) {
       select(sel + (e.key === "j" ? 1 : -1));

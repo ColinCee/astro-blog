@@ -276,25 +276,6 @@ test.describe("the stacks and the edge", () => {
     await expect(rows(lab).first().locator(".lab__now")).toHaveText(
       "tracking 237 now",
     );
-    await expect(page.locator('[data-pick="home-lab"] .pk__sub')).toHaveText(
-      "one mini-PC, two stacks",
-    );
-  });
-
-  test("one stack is said as one", async ({ page }) => {
-    await page.route("**/homelab.json", (r) =>
-      r.fulfill({
-        json: {
-          ...stats,
-          stacks: [{ id: "tunnel", services: ["cloudflared"] }],
-        },
-      }),
-    );
-    await page.goto("/");
-    await open(page, "home-lab");
-    await expect(page.locator('[data-pick="home-lab"] .pk__sub')).toHaveText(
-      "one mini-PC, one stack",
-    );
   });
 
   // The Worker checks the list; the page checks it again, so a list that
@@ -313,9 +294,6 @@ test.describe("the stacks and the edge", () => {
       await expect(lab.locator(".lab__now")).toHaveText("tracking 237 now");
       expect(await said(lab)).toEqual(
         snapshotStacks.map((s) => [s.id, chipsOf(s.services)]),
-      );
-      await expect(page.locator('[data-pick="home-lab"] .pk__sub')).toHaveText(
-        "one mini-PC, seven stacks",
       );
     });
 

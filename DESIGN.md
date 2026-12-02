@@ -208,7 +208,7 @@ lightness. Swatches are on the design page.
   picks its jobs from it (Roles below); why, against Radix, Tailwind, Material
   and others, is `docs/redesign/research/accent-ramp-research.md`. A four-hue
   palette (teal, ochre, indigo alongside the accent) read as busy; that still
-  holds for the site. The home window's four hues are the code theme's, on
+  holds for the site. The home window's three hues are the code theme's, on
   small print only (the Window Hues Exception below).
 - **Status** (`--ok`, `--warn`, `--danger`): green, amber, red, at steps 3 (wash),
   9 (dot) and 11 (text) only. There is no blue status colour; the accent stands
@@ -224,8 +224,9 @@ themes: 4.5:1, or 3:1 for large text. Text axe cannot place on one background
 | Role | Dark | Light | For |
 |---|---|---|---|
 | `--page` | n1 | n5 | the page |
-| `--raised` | n4 | n2 | a panel, a figure, the home window, a code block |
-| `--inset` | n2 | n6 | a well inside a panel, darker in both themes; the window's title bar |
+| `--raised` | n4 | n2 | a panel, a figure, a code block |
+| `--window` | `--page` | `--raised` | the home window, drawn by its purple edge |
+| `--inset` | n2 | n6 | a well inside a panel, darker in both themes |
 | `--ink` | n12 | n12 | what is read: titles, values, body |
 | `--dim` | n10 | n11 | everything else: the line under a title, dates, labels, captions |
 | `--prose-ink` | ink, a touch softer | ink | a post's body, for a long read |
@@ -283,11 +284,10 @@ themes.
    never crowds a glance.
 5. **The home window's focus:** one list at a time takes the accent, on its
    border (at 72%) and its title; on a phone or a touch screen, on its title
-   alone. It moves between the lists; it never multiplies, and the main panel
-   never takes it. While a row holds the keyboard it also shows a 1px accent
-   outline. Inside the window the selected post's new value in the main panel
-   and its bar are that post's result (job 1); no figure or control takes the
-   accent, so adding a panel never adds one.
+   alone. It moves between the lists; it never multiplies. While a row holds
+   the keyboard it also shows a 1px accent outline. The window's other purples
+   are its edge (`--accent-line`) and fastfetch's keys and logo; no figure or
+   control takes the accent, so adding a panel never adds one.
    Outside the window, Shipped's chosen month is `--accent-solid` and its
    count `--accent`, at rest and while hovered, though the month is a
    control (decided: "the highlighted bar should be purple whenever you hover
@@ -303,18 +303,19 @@ the homepage loud while the post results read pale.)
 
 **The exception: the home page's first screen.** Three purple things share
 that glance: the hero's one highlight (job 3), the window's focus (job 5), and
-the selected post's result in the main panel (job 1). That is more than one
-accent per glance, and this paragraph is the one place it is allowed. Nothing
-else may join the three on that screen. (A hovered control, job 4, and the
-outline on a row that holds the keyboard are passing states, one at a time.)
-Status: inferred. Colin picked the page with all three on it ("Yes, ship it",
-Dec 2026), but nobody asked him about the count of purple things, so ask
-before leaning on this exception or widening it.
+the window's edge with fastfetch's keys and logo. That is more than one accent
+per glance, and this paragraph is the one place it is allowed. Nothing else
+may join them on that screen. (A hovered control, job 4, and the outline on a
+row that holds the keyboard are passing states, one at a time.) Status: the
+edge and keys are decided ("black edge looks the best", Dec 2026, picked from
+a picture showing both); the count of purple things was never asked, so ask
+before widening it.
 
 **The Window Hues Exception.** The rule everywhere is grey, one accent and the
-status colours. The home window alone may colour its small print, with four hues
-and one job each: a key (`--win-key`), a date or a time axis (`--win-date`), a
-quantity (`--win-num`), a path (`--win-path`). A hue says what kind of thing a
+status colours. The home window alone may colour its small print, with three
+hues by kind: a key (`--win-key`), a date, a time axis or a path (`--win-date`,
+`--win-path`, both blue: green sat badly beside the purple), a quantity
+(`--win-num`). A hue says what kind of thing a
 small datum is, as a highlighter marks a config file. It is an exception, and
 these are its limits:
 1. **Only inside `.win`.** No other page, section or post figure takes a hue.
@@ -325,19 +326,20 @@ these are its limits:
    the date hue as the window's do.
 3. **Never a fill or a mark.** The hues colour text only. Lines, blocks, bars,
    dots and frames in the window are ink and grey; the purple ones, the focus
-   and the selected post's new-value bar, are the accent's (the Accent Points
-   Rule and its exception).
+   and the window's edge, are the accent's (the Accent Points Rule and its
+   exception).
 4. **Never a meaning.** A hue does not say better or worse, up or down, live or
    stale. Those are said in words (`live, 2 min ago`, `offline`). Three
    semantic hues on one page stays rejected.
-5. **Four, by kind.** Something that is none of the four is grey, not a fifth
+5. **Three, by kind.** Something that is none of them is grey, not a fourth
    hue. `--syn-kw` is never used: it sits in the accent's hue.
 
 Status (Nov 2026). Decided: the window with four hues. Two calmer windows
 were made after Colin asked "do you think it's a bit busy?", one with fewer
 labels and two hues and one with open panels and one hue; seeing all three, he
 kept the original, with its four: "I actually like the one window stacked
-original. That looks the best". Inferred: the five limits. He never spoke
+original. That looks the best". In Dec 2026 paths took the date hue, so
+three remain. Inferred: the five limits. He never spoke
 about the hues themselves; the limits describe how the window he picked uses
 them and how the older rules (one accent, no semantic hues) still hold around
 it. Ask him before loosening one or treating one as his.
@@ -396,12 +398,10 @@ Sora and DM Mono 400 are preloaded. Geist Mono was tried and clashed with Sora.
 
 ### Hierarchy
 - **Display** (Sora 600, `--text-display`, −0.05em): the hero name and the
-  CV's, sentence case, and one number: the selected post's result in the
-  home window's main panel. One name per view.
+  CV's, sentence case. One name per view.
 - **Headline** (Sora 600): post titles and the reach-out line
   (`--text-headline`, −0.045em), section headings (`--text-heading`, −0.02 to
-  −0.03em), the home window's main panel (a post with no
-  result shows a 300 dash in `--dim`) and Shipped's two numbers (`--text-headline` and `--text-xl`).
+  −0.03em) and Shipped's two numbers (`--text-headline` and `--text-xl`).
 - **Voice** (Sora 200, the punchline 300 in the accent, −0.03em): the one-liners and the worked-at
   names. Heavier weights read as thick.
 - **Title** (Geist 400, −0.01em): post and list titles, except the home
@@ -438,7 +438,7 @@ decoration (the few uses that stand are named in the rule below).
 borders on panels, except the home window's (section 5): a terminal app is
 drawn with lines, so its panels are 1px frames on one flat tone. The limits of
 that exception: one line (`--line`, 1px, 6px corners), one tone under all
-of it (`--raised`), no fill inside a frame, no shadow, no panel raised on a
+of it (the page's own, inside a purple edge), no fill inside a frame, no shadow, no panel raised on a
 second surface. Inside a figure the same line may draw a thing that is a box
 (the home lab's mini-PC and its services' chips, the two tone plots beside an
 Anki card), and nothing heavier. No other page gets
@@ -576,62 +576,57 @@ to purple gradients in TUI fetch ?".
 This describes the window as it is built. Which of it Colin decided and
 which is only inferred from the version he picked is set out in the next
 section, How the home page grows; read that before changing the page.
-- `components/home/Window.astro` and `components/home/window/`: one window on
-  `--raised`, titled `~/ColinOS`, with an `--inset` title bar and three grey
-  dots, laid out as lazygit and lazydocker are: two lists down the left,
-  `[1] writing` over `[2] projects`, one main panel `[0]` on the right showing
-  what the focused list has selected, and a line of keys along the bottom.
-  This is the scarce set-piece: do not reproduce it, its frames or its hues
-  on other pages.
-- **Its vocabulary** is six things, and every panel is made of them:
-  1. the **window tone**, one flat `--raised` under everything;
-  2. the **hairline panel**, a 1px `--line` frame (ink at 17%) with 6px
+- `components/home/Window.astro` and `components/home/window/`: one window
+  on the page's own black, drawn by a 1px purple edge (`--accent-line`)
+  rather than a lighter grey slab ("gray just feels like no color at all"),
+  titled `~/ColinOS` over a hairline, with three grey dots. At 60rem and
+  wider: fastfetch over the projects list on the left, the posts on the
+  right, the open project's figure under both, and a line of keys along the
+  bottom. This is the scarce set-piece: do not reproduce it, its frames or
+  its hues on other pages.
+- **Its vocabulary** is five things, and every panel is made of them:
+  1. the **window tone** (`--window`), the page's black inside the purple
+     edge (light keeps it raised, where the page is the darker);
+  2. the **hairline panel**, a 1px `--line` frame (ink at 16%) with 6px
      corners and no fill;
-  3. the **title in the border**, numbered as lazygit numbers its panels
-     (`.pn__n`), and a label in a figure's other corners (`.lbl`);
-  4. the **selected band**, the chosen row of a list on ink at 6%
+  3. the **title in the border**, and a label in a figure's other corners
+     (`.lbl`);
+  4. the **selected band**, the chosen row of a list on ink at 8%
      (`--win-sel`), running edge to edge of the frame;
-  5. the **main panel**, the one place the selection is shown;
-  6. the **one focus**, the accent on one list's border and title.
+  5. the **one focus**, the accent on one list's border and title.
 - **Panel** (`window/Panel.astro`): the frame. Its title is set into the top
   border (`--dim`, `0.75rem`). A figure's other corners take its control,
   note or link the same way (`.lbl`, `--dim`, `0.6875rem`). A label that is a
   control keeps a full-size target; only its line of text cuts the border.
+- **fastfetch** (`window/Fetch.astro`): the favicon's own shapes as the logo,
+  beside `colin@glasgow` in bold ink over a rule, then `name` and `role`.
+  Its keys take the accent, as fastfetch colours its keys in its logo's
+  colour. Narrow, the role goes (the hero says it).
 - **writing** (`window/Writing.astro`): every post, newest first, one line
-  each: date and title, both in the window's DM Mono. Nothing else on the row: the result is
-  the main panel's. On a phone, where there is no main panel, each post is two
-  lines, the title then its date and result (old value grey, new value ink).
-  All from the post's own frontmatter and opening: publishing a post adds its
-  row; never hard-code the list.
-- **The main panel, a post** (`.pn--pv`, `[0] ~/writing`): the selected
-  post's result large in Sora (`--text-display`, the new value `--accent`),
-  what it measures, the old and new values as two bars to scale (grey, then
-  `--accent-solid`; only when both are sizes, times or percentages,
-  `barsOf` in `window/readout.ts`), and the post's opening, at most five
-  lines (`hookOf`, the first paragraph of 60 characters or more, without
-  sentences that point at a figure). Every post's panel is in the HTML; the
-  script only shows one.
+  each: date and title, in the window's DM Mono. The result is said aloud
+  only. On a phone a long title wraps beside its date. All from the post's
+  own frontmatter: publishing a post adds its row; never hard-code the list.
 - **projects** (`window/Picker.astro`): one line a project, its name and its
-  few words from `src/data/projects.json`. Hovering or focusing a row opens
-  its figure in the main panel; a mouse click, or `enter`, follows the
-  project's link (not always GitHub: the flight tracker's is its live site);
-  a tap or the space bar only opens it here.
-- **The main panel, a project** (`window/Figures.astro`, `[0] ~/projects`):
-  five figures: the dissertation's reward curves, a Heathrow radar, the home
-  lab's stacks behind its tunnel, an Anki card with its two tones as pitch
-  lines, and how this page reached you. A figure's border holds its own
-  control or note, and its link. The panel is as tall as the tallest figure,
-  the home lab with its stacks (`min-height` in `Figures.astro`, raised for
-  seven stacks in Nov 2026), so the window keeps its height whichever project
-  is open. The rows come from the home server, so more stacks than that make
-  the home lab taller than the others again in the browser, and no test here
-  sees it: the tests here draw the snapshot's seven. The homelab repo's
-  public-stats tests stop an eighth stack until this `min-height` is raised
-  and their bound with it. A stack's chips are kept to four and a count, so
-  its row stays one line while its names are short.
-- **Which one the main panel shows** is the last list the pointer or the keys
-  were in (`data-main` on `.win__app`, set in `window/focus.ts`). It stays
-  while the pointer crosses the panel itself, so a figure can be used.
+  main language's logo (`language` in `src/data/projects.json`, the logos
+  Simple Icons' in `window/languages.ts`, in `--dim`). Hovering or focusing a
+  row opens its figure under the lists; a mouse click, or `enter`, follows
+  the project's link (not always GitHub: the flight tracker's is its live
+  site); a tap or the space bar only opens it here. The figure stays while
+  the posts take the focus.
+- **The figures** (`window/Figures.astro`): five: the dissertation's reward
+  curves, a Heathrow radar, the home lab's stacks behind its tunnel, an Anki
+  card with its two tones as pitch lines, and how this page reached you.
+  Each is titled with its project and what it draws. A figure's border
+  holds its own control or note, and its link. The panel is as tall as the
+  tallest figure, the home lab with its stacks (`min-height` in
+  `Figures.astro`, raised for seven stacks in Nov 2026), so the window keeps
+  its height whichever project is open. The rows come from the home server,
+  so more stacks than that make the home lab taller than the others again in
+  the browser, and no test here sees it: the tests here draw the snapshot's
+  seven. The homelab repo's public-stats tests stop an eighth stack until
+  this `min-height` is raised and their bound with it. A stack's chips are
+  kept to four and a count, so its row stays one line while its names are
+  short.
 - **True, or labelled.** Everything the window draws is true, or labelled as
   a sketch or a simulation. Two figures are labelled:
   - the radar's traffic is simulated. The line under the scope says
@@ -647,12 +642,9 @@ section, How the home page grows; read that before changing the page.
   cannot read it). The other numbers are computed at build (the commit) or
   read live (below). The home lab's stacks and their services are the home
   server's own list of what it has deployed, never typed here: a row shows
-  four services as chips and then `+N`. The home lab's line in
-  `projects.json` says its stack count in words, written there as `{stacks}`
-  and filled from the same list, so no line is edited when a stack is added
-  or removed. Nothing is drawn to fill a space.
-- **The stack:** below 60rem there are no projects list, main panel or keys.
-  The five figures follow writing as panels of the same window, each titled
+  four services as chips and then `+N`. Nothing is drawn to fill a space.
+- **The stack:** below 60rem there are no projects list or keys. The five
+  figures follow writing as panels of the same window, each titled
   with its project, each playing once as it scrolls into view: a phone
   scrolls through them. The same five panels serve both layouts. The stack is
   also what every width gets without the script, or when the script fails
@@ -676,13 +668,11 @@ section, How the home page grows; read that before changing the page.
   - `pause`, `play` and `next card` keep the keyboard after a click, so
     `enter` presses the same button again in every browser.
   - A row that holds the keyboard shows a 1px accent outline.
-- **Nothing is said twice.** A row says what the main panel does not (its
-  date and title), and the main panel says what the row does not (the result,
-  its bars, the opening). A post's result is in the main panel only, never in
-  a project's figure. A project's few words are on its row only; its figure
-  does not repeat them.
-- **Small print** takes four syntax hues by kind: keys, dates and time axes,
-  quantities, paths. Titles and results stay ink. The limits are the Window
+- **Nothing is said twice.** A post row is its date and title; a project
+  row its name and logo; a figure says what it draws. A line of words beside
+  each project was cut for repeating its name or its figure.
+- **Small print** takes three syntax hues by kind: keys; dates, time axes and
+  paths; quantities. Titles and results stay ink. The limits are the Window
   Hues Exception (section 2).
 - **Live numbers** are real or they are a dash; no stand-in number ships.
   Each says how fresh it is in words, not with a dot:
@@ -696,7 +686,7 @@ section, How the home page grows; read that before changing the page.
   - The home lab's stacks (the same answer's `stacks`): the build draws a
     saved copy, `src/data/homelab-stacks.snapshot.json` (a build never
     fetches it: Cloudflare's bot check refuses CI), and the page draws the
-    server's list when it lands, along with every count of them. A list is
+    server's list when it lands. A list is
     what is deployed, not what is up this minute, so it has no age. With the
     same list nothing moves; a stack added or taken down changes the box's
     height once.
@@ -706,14 +696,13 @@ section, How the home page grows; read that before changing the page.
     name is longer than its column ("Santiago de los Caballeros").
   - This visit's time to first byte: measured in the browser, and its border
     says `measured in your browser` once it has been.
-- **Without JS** the window is whole and at rest: every post listed and
-  linked, the newest post in the main panel from 60rem, and the five projects
-  as the stack at every width, with no projects list, no canvas, no keys and
+- **Without JS** the window is whole and at rest: fastfetch and every post
+  listed and linked, and the five projects as the stack at every width, with no projects list, no canvas, no keys and
   no controls that would do nothing.
 - **Start-up, and a script that is late or fails.** An inline script in
   `Window.astro` sets the starting state before the first paint, so nothing
   is seen to change when the module (`window/main.ts`) arrives: `data-live`
-  (the projects list and the figure in the main panel, at 60rem and wider)
+  (the projects list with the open figure under it, at 60rem and wider)
   and, where motion is allowed, `is-boot` (panels dimmed for the opening
   round) and `is-armed` (figures blank until seen). The module sets
   `data-ready` as the last step of a start that worked. From there:
@@ -734,10 +723,10 @@ section, How the home page grows; read that before changing the page.
   and then while the lower half is (up to 8 s), the projects list can be on
   screen and not yet working. That is the price of not dropping a slow
   connection to the stack; shorten a wait only with a measurement.
-- **Layouts:** 60rem and wider, the two lists in the left column and the main
-  panel in the right (0.42 : 0.58), the keys under both; without the script,
-  writing beside the newest post's panel, then the stack. Under 60rem, one
-  column: writing, then the stack.
+- **Layouts:** 60rem and wider, fastfetch over the projects list on the
+  left and writing on the right (0.42 : 0.58), the open figure and the keys
+  under both; without the script, fastfetch beside writing, then the stack.
+  Under 60rem, one column: fastfetch, writing, then the stack.
 
 ### Shipped (homepage)
 - `components/home/Shipped.astro`, under the window: pull requests merged
@@ -772,14 +761,23 @@ are older decisions and are not re-marked here.
 - **Less text in the window.** "the terminal looks like a lot of info how do
   we reduce cognitive load but still show that its a cool terminal". It
   stayed a terminal: "That's why I would like to have a terminal."
-- **lazygit's layout.** "Most of the good tools like LazyDocker and LazyGit
-  have a sidebar and then a main container on the right. Can we mimic that
-  instead?" So two lists on the left and one main panel.
+- **fastfetch beside the posts, not lazygit's main panel.** lazygit's
+  layout came first ("Can we mimic that instead?"), then: "I don't think
+  lazy git for writing makes sense" and "just probably the fetch one". So
+  fastfetch and the projects on the left, the posts on the right, and the
+  open figure under both. A post's result and opening in a panel beside the
+  posts went with it: "remove ... the stat highlights to make it less
+  bloated".
+- **The window is the page's black with a purple edge.** "gray just feels
+  like no color at all", then "black edge looks the best".
+- **A project row is its name and its language's logo.** Of the line of words
+  beside each: "cut it"; of the language, activity and last commit: "Icon
+  only".
 - **No numbers on the posts.** "I don't think we need numbering for blog
   posts as long as it's sorted by date."
-- **fastfetch and skills went.** "remove posts count from fast fetch and maybe
-  work as well. To keep things tidy. I think skills we should probably just
-  remove". The weather went with the read times: "Maybe remove the reading
+- **fastfetch kept to who, and skills went.** "remove posts count from fast
+  fetch and maybe work as well. To keep things tidy. I think skills we should
+  probably just remove". The weather went with the read times: "Maybe remove the reading
   time, maybe, I don't know. Remove the weather".
 - **Nothing said twice.** "find all text that we don't need to have and just
   remove it. I hate duplication, and I don't want a bunch of extra text just
@@ -796,8 +794,6 @@ are older decisions and are not re-marked here.
 - **Projects behave as writing does, and a click opens one.** "Projects, when
   you click on it, it doesn't highlight in the same way as writing" and
   "when you click on a project, it should take you to that GitHub page".
-- **A post's panel has its opening.** "Maybe include the first paragraph on
-  the hover". With the result and its bars: "a hook with the first graphic".
 - **Shipped this way.** "Yes, ship it".
 
 **Decided** (Colin's words, Nov 2026; where Dec 2026 changed one it says so):
@@ -820,7 +816,7 @@ are older decisions and are not re-marked here.
   a time with no pinned or scroll-driven stage. His words are a doubt about
   the desktop, not a ban; the stage was dropped there on the strength of
   them.
-- **No swatch row in fastfetch** (fastfetch itself went in Dec 2026). "Can
+- **No swatch row in fastfetch.** "Can
   we remove the black to purple gradients in TUI fetch ?"
 - **The favicon looks like the favicon, as tall as its rows.** "if it's
   supposed to be my favicon it doesn't really look like it" and "The fast
@@ -845,32 +841,30 @@ are older decisions and are not re-marked here.
   focus, no new kind of frame. Every panel of the window he picked is made
   this way. (No status bar is older and decided, Oct 2026:
   `docs/design-rejected.md`, Terminal.)
-- **One focus, and three purple things on the first screen.** The moving
-  focus, the title-only focus on a phone or a touch screen, and the hero's
-  highlight and the selected post's result sharing a screen with it were all
-  in what he picked; he was not asked about any of them (the Accent Points
-  Rule and its exception, section 2).
+- **One focus.** The moving focus and the title-only focus on a phone or a
+  touch screen were in what he picked; he was not asked about them (the
+  Accent Points Rule and its exception, section 2).
 - **Hue is for the kind of a small datum, inside the window only,** and
   never a title, a result, a fill or a meaning such as good or bad. He kept
-  the four-hue window; the limits are a reading of how it uses them (the
+  the hued window; the limits are a reading of how it uses them (the
   Window Hues Exception, section 2).
 - **True, or labelled; a dash where a number is missing.** The older
   principle on the design page (real over decorative) and the prototype's
   `radar simulated here`. The `sketched` label and the `last seen` ages
   were added in the build; he has not seen them pointed out.
-- **The 60rem line.** That the lists and main panel stop and the stack
+- **The 60rem line.** That the projects list stops and the stack
   starts at 60rem, and that the stack is what a failed script falls back to,
   is the build's. His words cover a phone and a desktop, not the widths
   between.
-- **The opening round, the line of keys, the numbered panel titles, the
-  bars in a post's panel and which paragraph is its opening.** All were in
-  the version he picked; none was discussed.
+- **The opening round and the line of keys.** Both were in the version he
+  picked; neither was discussed.
 - **The favicon as the mark wherever one is needed.** Generalised from his
   two remarks about the fastfetch panel (Favicon, above).
 - **Showing a change of this size as working variations.** He asked for
   that once, for this round: "just come up with something and show me some
-  variations". Whether he wants every change of this size shown that way was
-  not asked. What is not in doubt is the older rule in `AGENTS.md`: an idea
+  variations", and then for one floating switcher between them on the page
+  rather than links to edit. Whether he wants every change of this size
+  shown that way was not asked. What is not in doubt is the older rule in `AGENTS.md`: an idea
   he drops goes in `docs/design-rejected.md` the same turn.
 
 The Nov 2026 round's prototypes are outside the repo, on his machine at
@@ -885,14 +879,13 @@ panel follows the same few rules, so a new one should too. These are the
 builder's working rules, inferred from the window Colin picked; the two that
 rest on his words say so.
 - A new list is a `Panel` in a named grid area of `Window.astro`, with its
-  number and title in the border, and what it selects shows in the main
-  panel. Not a card, not a new surface, and not a second window (decided:
+  title in the border. Not a card, not a new surface, and not a second window (decided:
   "the same one not two").
 - Anything said in a border uses `.lbl`. No floating captions or legends.
-- No new colour. Small print picks from the four hues by what it is (a key,
-  a date, a quantity, a path); a title is ink. The window's purple is the
-  focus and the selected post's result, plus the thin outline on a row that
-  holds the keyboard; a new panel adds none.
+- No new colour. Small print picks from the three hues by what it is (a
+  key; a date or a path; a quantity); a title is ink. The window's purple is
+  its edge, fastfetch's keys and the focus, plus the thin outline on a row
+  that holds the keyboard; a new panel adds none.
 - Draw only what is true, or label it in the border as a sketch or a
   simulation, where it shows in both layouts. A live number is a dash until
   it is real and says how old it is. Never a placeholder that looks like
@@ -901,8 +894,8 @@ rest on his words say so.
   motion, and anything that keeps moving has a `pause` in its border and
   rests while its panel is closed or off screen.
 - Everything is in the HTML, so the page is whole without the scripts. They
-  change text, attributes and classes; every post's panel is built at once
-  and the script only shows one. They build no markup of their own: a
+  change text, attributes and classes; every figure is built at once and
+  the script only shows one. They build no markup of their own: a
   scoped style would not reach built markup, and the page would be empty
   without the script.
 - A panel must come out right in each start-up case (Start-up, above):
@@ -914,10 +907,10 @@ rest on his words say so.
 - A shortcut key belongs to the window: it acts with the keyboard inside the
   window or nowhere, never from a control elsewhere on the page, and never
   with a modifier held.
-- Nothing is said twice (decided: "I hate duplication"): the main panel
-  adds to the row that opened it, a figure's labels never restate its
-  project's few words, and a post's result is only in its own panel.
-- A new project is a row in `src/data/projects.json`, a figure in
+- Nothing is said twice (decided: "I hate duplication"): a figure adds to
+  the row that opened it and never repeats it.
+- A new project is a row in `src/data/projects.json` (its language one of
+  `window/languages.ts`), a figure in
   `window/figures/` and its kind in `Figures.astro`; the projects list and
   the stack pick it up from the data.
 - Web features follow the browser rule (Browsers, section 1).
@@ -1175,7 +1168,7 @@ curve in a component is a bug unless it is a content timing.
   settled).
 - **Don't** add a second window under the home window (decided: "the same
   one not two") or a tmux status bar with a clock and commit (decided, Oct
-  2026; the line of keys is lazygit's, not that).
+  2026; the line of keys is not that).
 - **Don't** add a new section under the home window without asking
   (inferred, Nov 2026; Shipped is the one he chose, Dec 2026), or pin or
   scroll-drive a stage on a wide screen (from his doubt: "I don't know if we

@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { barsOf, hookOf } from "../src/components/home/window/readout.ts";
 import { type Card, tones } from "../src/components/home/window/tones.ts";
 import { posts, projects } from "./home.ts";
 
 // The home page's window (src/components/home/Window.astro): what its panels
 // show, where their content comes from, and how the focus, the keys, the
-// main panel and the project picker behave. Its opening round and what loads
+// figures and the project picker behave. Its opening round and what loads
 // when are in motion.spec.ts; the home server's numbers are in
 // homelab.spec.ts.
 
@@ -46,20 +45,19 @@ const toWindow = (page: Page) =>
 const tab = (page: Page, id: string) =>
   page.locator(`[role="tab"][data-pick="${id}"]`);
 const openFig = (page: Page) => page.locator(".pn--fig.is-open");
-// Opens a project by the keyboard, which keeps its figure as the main panel
-// wherever the pointer goes. A mouse click would follow the project's link.
+// Opens a project by the keyboard, which keeps its figure open wherever the
+// pointer goes. A mouse click would follow the project's link.
 const open = async (page: Page, id: string) => {
   await tab(page, id).focus();
   await expect(openFig(page)).toHaveAttribute("data-f", id);
   await openFig(page).scrollIntoViewIfNeeded();
   return openFig(page);
 };
-// The panels showing the focus, by name. The readout beside the posts shares
-// their name and never shows the focus, and beside the picker the five
-// figures share one name and one place, so only the open one is counted.
+// The panels showing the focus, by name. Beside the picker the five figures
+// share one name and one place, so only the open one is counted.
 const focused = (page: Page) =>
   page
-    .locator(".win .pn.is-focus:not(.pn--pv)")
+    .locator(".win .pn.is-focus")
     .evaluateAll((els) =>
       els
         .filter((el) => (el as HTMLElement).offsetParent)
@@ -74,31 +72,8 @@ const shown = (set: Locator, attr: string) =>
         .map((el) => el.getAttribute(name)),
     attr,
   );
-// What the main panel beside the lists is showing: a post's readout by its
-// row's index, or a figure by its project.
-const main = (page: Page) =>
-  page
-    .locator(".win__app")
-    .evaluate((app) =>
-      [...app.querySelectorAll<HTMLElement>(".pn--pv, .pn--fig")]
-        .filter((el) => el.offsetParent)
-        .map((el) =>
-          el.classList.contains("pn--pv")
-            ? `post ${[...el.querySelectorAll<HTMLElement>(".pv__post")].find((p) => !p.hidden)?.dataset.pv}`
-            : el.dataset.f,
-        ),
-    );
-// A row's result as it is shown: without the words only read aloud.
-const result = (row: Locator) =>
-  row.locator(".wr__stat").evaluate((cell) =>
-    [...cell.children]
-      .filter((el) => !el.classList.contains("sr-only"))
-      .map((el) => el.textContent)
-      .join(""),
-  );
-// A post's result as its frontmatter has it, without the arrow, which the
-// page draws.
-const resultOf = (stat: string) => stat.replace(/\s*→\s*/, "");
+// Which project's figure is showing under the lists.
+const figure = (page: Page) => shown(page.locator(".pn--fig"), "data-f");
 
 // AGENTS.md: everything about a post lives in its frontmatter, and a new post
 // must show up everywhere with no other file changed. So the window is held
@@ -125,8 +100,6 @@ test("every post in the collection is a row, in the blog index's order", async (
   );
   expect(hrefs).toEqual(index);
   expect(hrefs).toEqual(slugs.map((s) => `/blog/${s}/`));
-  // A readout for every post, in the same order.
-  await expect(page.locator(".pv__post")).toHaveCount(slugs.length);
 
   // The same count wherever the window says it, and the way to the rest.
   await expect(page.locator(".rt__v", { hasText: "posts" })).toHaveText(
@@ -157,13 +130,6 @@ test.describe("without JavaScript", () => {
     ).toEqual([]);
     await expect(rows.first()).toHaveCSS("opacity", "1");
 
-    // Beside the posts, the newest one's readout, as written at build.
-    await expect(page.locator(".pn--pv")).toBeVisible();
-    expect(await shown(page.locator(".pv__post"), "data-pv")).toEqual(["0"]);
-    expect(
-      (await page.locator('[data-pv="0"] .pv__stat').textContent())?.trim(),
-    ).toBe(await result(rows.first()));
-
     // The projects are a stack under both: all five, no picker, no empty
     // canvas.
     const figs = page.locator(".pn--fig");
@@ -175,12 +141,10 @@ test.describe("without JavaScript", () => {
         app.querySelector(sel)!.getBoundingClientRect().bottom;
       return (
         app.querySelector(".pn--fig")!.getBoundingClientRect().top >=
-        Math.max(bottom(".pn--writing"), bottom(".pn--pv"))
+        bottom(".pn--writing")
       );
     });
-    expect(under, "the first project is under the posts and the readout").toBe(
-      true,
-    );
+    expect(under, "the first project is under the posts").toBe(true);
     await expect(page.locator(".pn--pick")).toBeHidden();
     await expect(page.locator("[data-radar]")).toBeHidden();
     await expect(page.locator(".rd__cnt")).toBeVisible();
@@ -249,9 +213,9 @@ test.describe("layout", () => {
         return { found, panels };
       });
       expect(clash.found).toEqual([]);
-      // From 60rem the posts, their readout and the projects' list; under
-      // it the posts and the five projects stacked.
-      expect(clash.panels).toBe(width >= 960 ? 3 : 1 + projects.length);
+      // From 60rem fastfetch, the posts, the projects' list and the open
+      // figure; under it fastfetch, the posts and the five projects stacked.
+      expect(clash.panels).toBe(width >= 960 ? 4 : 2 + projects.length);
     });
 });
 
@@ -285,12 +249,18 @@ test.describe("laptop", () => {
 
     // The keyboard takes it too, and it rests where the keyboard is, even
     // when reaching it scrolls another panel under the resting pointer.
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.evaluate(() =>
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "instant",
+      }),
+    );
+    const from = await page.evaluate(() => window.scrollY);
     await page.mouse.move(720, 450);
     await tab(page, projects[0]).focus();
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(0);
+      .toBeLessThan(from);
     // The browser reports the pointer entering after the scroll's frame.
     await page.evaluate(
       () =>
@@ -308,36 +278,14 @@ test.describe("laptop", () => {
     await expect.poll(() => focused(page)).toEqual(["pick"]);
   });
 
-  test("hovering a post selects it, and the readout restates it", async ({
-    page,
-  }) => {
+  test("hovering a post selects it, and enter opens it", async ({ page }) => {
     await page.goto("/");
     await ready(page);
     await toWindow(page);
-    const rows = page.locator(".wr [data-post]");
-    const row = rows.nth(2);
-    const post = posts[2];
+    const row = page.locator(".wr [data-post]").nth(2);
     await row.hover();
     await expect(row).toHaveClass(/is-sel/);
     await expect(page.locator(".wr .is-sel")).toHaveCount(1);
-    await expect.poll(() => main(page)).toEqual(["post 2"]);
-    const pv = page.locator('[data-pv="2"]');
-    expect(await pv.locator(".pv__stat").textContent()).toBe(await result(row));
-    expect(await result(row)).toBe(resultOf(post.stat));
-    // The label's arrow, if it has one, is drawn; its words are the post's.
-    expect(
-      (await pv.locator(".pv__label").textContent())?.replace(/\s/g, ""),
-    ).toBe(post.statLabel.replace(/[\s→]/g, ""));
-    await expect(pv.locator(".pv__label .stat-arrow")).toHaveCount(
-      post.statLabel.split("→").length - 1,
-    );
-    // The old and new values to scale where they are amounts of one kind,
-    // and the post's opening.
-    const [before, after] = post.stat.split("→").map((s) => s.trim());
-    await expect(pv.locator(".pv__bars i")).toHaveCount(
-      after && barsOf(before, after) ? 2 : 0,
-    );
-    await expect(pv.locator(".pv__hook")).toHaveText(hookOf(post.body));
 
     // Enter with nothing focused opens the selected post.
     const href = await row.getAttribute("href");
@@ -345,10 +293,9 @@ test.describe("laptop", () => {
     await page.waitForURL(`**${href}`);
   });
 
-  // Beside the lists is one main panel, showing what the last list to have
-  // the focus has selected, and only the focused list has the accent: never
-  // the main panel, which only restates it.
-  test("the main panel shows the hovered post's readout or the hovered project's figure", async ({
+  // Only the focused list has the accent; the open figure under the lists
+  // follows the projects and stays when the posts take the focus.
+  test("the focused list alone has the accent, and the figure follows the projects", async ({
     page,
   }) => {
     await page.goto("/");
@@ -366,7 +313,7 @@ test.describe("laptop", () => {
             .map((a) => a.finished.catch(() => {})),
         ),
       );
-      const line = await border(".pn--pv");
+      const line = await border(".pn--who");
       const out: string[] = [];
       for (const sel of [".pn--writing", ".pn--pick"])
         if ((await border(sel)) !== line) out.push(sel);
@@ -374,12 +321,11 @@ test.describe("laptop", () => {
     };
 
     await rows.nth(1).hover();
-    await expect.poll(() => main(page)).toEqual(["post 1"]);
     await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
     await expect.poll(accented).toEqual([".pn--writing"]);
 
     await tab(page, projects[2]).hover();
-    await expect.poll(() => main(page)).toEqual([projects[2]]);
+    await expect.poll(() => figure(page)).toEqual([projects[2]]);
     await expect(page.locator(".pn--pick")).toHaveClass(/is-focus/);
     await expect(page.locator(".pn--writing")).not.toHaveClass(/is-focus/);
     await expect.poll(accented).toEqual([".pn--pick"]);
@@ -387,14 +333,13 @@ test.describe("laptop", () => {
     await expect(rows.nth(1)).toHaveClass(/is-sel/);
 
     await rows.nth(3).hover();
-    await expect.poll(() => main(page)).toEqual(["post 3"]);
     await expect.poll(accented).toEqual([".pn--writing"]);
+    expect(await figure(page)).toEqual([projects[2]]);
 
-    // j is the posts' key: it takes the main panel back from the projects.
+    // j is the posts' key: it takes the focus back from the projects.
     await tab(page, projects[1]).hover();
-    await expect.poll(() => main(page)).toEqual([projects[1]]);
+    await expect.poll(() => figure(page)).toEqual([projects[1]]);
     await page.keyboard.press("j");
-    await expect.poll(() => main(page)).toEqual(["post 4"]);
     await expect(rows.nth(4)).toBeFocused();
     await expect.poll(accented).toEqual([".pn--writing"]);
   });
@@ -434,7 +379,6 @@ test.describe("laptop", () => {
     await page.keyboard.press("j");
     const second = await rows.nth(1).getAttribute("href");
     await expect.poll(state).toEqual({ sel: 1, at: second });
-    await expect.poll(() => main(page)).toEqual(["post 1"]);
     expect(await focused(page)).toEqual(["writing"]);
     await page.keyboard.press("k");
     await expect
@@ -624,25 +568,8 @@ test.describe("laptop", () => {
     await page.waitForURL(new URL(href!).href);
   });
 
-  test("enter does not open the post hidden behind a project", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await pickerReady(page);
-    await tab(page, projects[1]).hover();
-    await expect(page.locator(".win__app")).toHaveAttribute(
-      "data-main",
-      "pick",
-    );
-    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
-    await page.keyboard.press("Enter");
-    // Read once, after a moment for a page to start loading.
-    await page.waitForTimeout(250);
-    expect(new URL(page.url()).pathname).toBe("/");
-  });
-
-  // The readout is hidden from screen readers, so each row still says its
-  // post's result aloud.
+  // A row shows only its date and title, so it says its post's result
+  // aloud.
   test("each post row says its result to a screen reader", async ({ page }) => {
     await page.goto("/");
     const rows = page.locator(".wr__row");
@@ -933,42 +860,6 @@ test.describe("a touch screen beside the picker", () => {
   });
 });
 
-// The readout's result is set large. However long a post's result, it stays
-// inside its panel, at the narrowest the panel is beside the posts and at a
-// laptop's width.
-test.describe("the readout", () => {
-  test.use({ reducedMotion: "reduce" });
-
-  for (const width of [1000, 1440])
-    test(`${width}: every post's result fits its panel`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
-      await ready(page);
-      await toWindow(page);
-      const rows = page.locator(".wr [data-post]");
-      const over: string[] = [];
-      for (const [i, row] of (await rows.all()).entries()) {
-        await row.hover();
-        await expect.poll(() => main(page)).toEqual([`post ${i}`]);
-        const fit = await page.locator(".pn--pv").evaluate(async (panel, i) => {
-          await document.fonts.ready;
-          const stat = panel.querySelector(`[data-pv="${i}"] .pv__stat`)!;
-          const inner = panel.getBoundingClientRect();
-          return {
-            scrolls: panel.scrollWidth - panel.clientWidth,
-            past:
-              stat.getBoundingClientRect().right -
-              (inner.left + panel.clientWidth),
-            wider: stat.scrollWidth - stat.clientWidth,
-          };
-        }, i);
-        if (fit.scrolls > 0 || fit.past > 0.5 || fit.wider > 0)
-          over.push(`${slugs[i]}: ${JSON.stringify(fit)}`);
-      }
-      expect(over, "results wider than their panel").toEqual([]);
-    });
-});
-
 // The picker shows at 60rem and wider. On the line itself and one pixel
 // under it, and across it both ways, as a window being resized crosses it.
 test.describe("the picker's breakpoint", () => {
@@ -984,14 +875,12 @@ test.describe("the picker's breakpoint", () => {
       await expect(page.locator('.pn--fig[data-pn="fig"]')).toHaveCount(
         projects.length,
       );
-      // One figure, as the main panel, once the projects have the focus.
+      // One figure, the open project's.
       await tab(page, projects[0]).focus();
       expect(await shown(figs, "data-f")).toEqual([projects[0]]);
-      await expect(page.locator(".pn--pv")).toBeHidden();
     };
     const stack = async () => {
       await expect(page.locator(".pn--pick")).toBeHidden();
-      await expect(page.locator(".pn--pv")).toBeHidden();
       expect(await shown(figs, "data-f")).toEqual(projects);
       // Each is a panel in its own right, with a name of its own.
       await expect
@@ -1020,8 +909,7 @@ test.describe("phone", () => {
     await page.goto("/");
     await ready(page);
     await expect(page.locator(".pn--pick")).toBeHidden();
-    // Nor a readout beside the posts, nor keys to press.
-    await expect(page.locator(".pn--pv")).toBeHidden();
+    // Nor keys to press.
     await expect(page.locator(".win__keys")).toBeHidden();
     const figs = page.locator(".pn--fig");
     await expect(figs).toHaveCount(projects.length);
@@ -1044,35 +932,6 @@ test.describe("phone", () => {
       await expect(figs.nth(i).locator(".pn__id")).toBeVisible();
       await expect(figs.nth(i).locator(".pn__id")).toHaveText(id);
     }
-  });
-
-  // With no readout beside them, each post says its own result: on the line
-  // under its title, beside its date, whole.
-  test("every post shows its result under its title", async ({ page }) => {
-    await page.goto("/");
-    await ready(page);
-    const rows = page.locator(".wr [data-post]");
-    await expect(rows).toHaveCount(posts.length);
-    const wrong: string[] = [];
-    for (const [i, row] of (await rows.all()).entries()) {
-      await expect(row.locator(".wr__stat")).toBeVisible();
-      if ((await result(row)) !== resultOf(posts[i].stat))
-        wrong.push(`${posts[i].slug} says ${await result(row)}`);
-      const where = await row.evaluate(async (el) => {
-        await document.fonts.ready;
-        const box = (sel: string) =>
-          el.querySelector(sel)!.getBoundingClientRect();
-        const stat = box(".wr__stat");
-        return {
-          under: stat.top >= box(".wr__title").bottom - 0.5,
-          inside: stat.right <= el.getBoundingClientRect().right + 0.5,
-          whole: el.querySelector(".wr__stat")!.scrollWidth <= stat.width + 0.5,
-        };
-      });
-      if (!where.under || !where.inside || !where.whole)
-        wrong.push(`${posts[i].slug}: ${JSON.stringify(where)}`);
-    }
-    expect(wrong).toEqual([]);
   });
 });
 

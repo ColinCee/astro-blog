@@ -79,23 +79,16 @@ const hold = (page: Page, file: RegExp) => {
   };
 };
 
-// The picker's layout: the lists, and one main panel beside them, the
-// selected post's readout or the open project's figure.
+// The picker's layout: the lists, and the open project's figure under them.
 const isPicker = async (page: Page) => {
   await expect(app(page)).toHaveAttribute("data-live", "");
   await expect(page.locator(".pn--pick")).toBeVisible();
   const figs = await shown(page.locator(".pn--fig"), "data-f");
-  const readouts = await shown(page.locator(".pn--pv"), "data-pn");
-  expect(figs.length + readouts.length, "main panels").toBe(1);
+  expect(figs.length, "figures shown").toBe(1);
 };
 // What the page is without the lower half's code: no picker, the five
-// projects one under another, each a panel of its own and each drawn, and
-// from 60rem the newest post's readout beside the posts.
+// projects one under another, each a panel of its own and each drawn.
 const isDrawnStack = async (page: Page) => {
-  if (page.viewportSize()!.width >= 960) {
-    await expect(page.locator(".pn--pv")).toBeVisible();
-    expect(await shown(page.locator(".pv__post"), "data-pv")).toEqual(["0"]);
-  } else await expect(page.locator(".pn--pv")).toBeHidden();
   await expect(app(page)).not.toHaveAttribute("data-live");
   await expect(app(page)).not.toHaveClass(/is-boot|is-armed/);
   await expect(page.locator(".pn--pick")).toBeHidden();

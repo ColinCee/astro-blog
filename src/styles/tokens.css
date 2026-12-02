@@ -23,6 +23,9 @@
   --page: var(--n1);
   --raised: var(--n4);
   --inset: var(--n2);
+  /* The home window: the page's own black, drawn by its purple edge. Light
+     keeps it raised, as there the page is the darker. */
+  --window: var(--page);
   /* Every border and rule, cut from the ink so all share its tint. */
   --line: color-mix(in oklab, var(--n12) 16%, transparent);
 
@@ -127,6 +130,7 @@
   --page: var(--n5);
   --raised: var(--n2);
   --inset: var(--n6);
+  --window: var(--raised);
   --dim: var(--n11);
   --bar-ink: var(--n12);
   --prose-ink: var(--n12);

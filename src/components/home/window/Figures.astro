@@ -8,9 +8,8 @@
 // one under another across the window, each named by its project and what
 // it draws, which is what a phone gets, and any screen without the script.
 // Where the script runs and the window is 60rem or wider
-// (`.win__app[data-live]`), they are the main panel beside the lists, and
-// only the open one (is-open) shows, titled as the main panel; the picker
-// already names it. The script moves is-open; the layout is all here, so
+// (`.win__app[data-live]`), they run under the lists, and only the open one
+// (is-open) shows. The script moves is-open; the layout is all here, so
 // nothing jumps when it arrives.
 import Arrow from "./Arrow.astro";
 import { homeProjects } from "./data";
@@ -47,9 +46,6 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
       <Fragment slot="title">
         <span class="pn__id">{p.id}</span>
         <span class="pn__cap">{p.caption}</span>
-        <span class="pn__main" aria-hidden="true">
-          <span class="pn__n">[0]</span>~/projects
-        </span>
       </Fragment>
       <Fragment slot="tr">
         {/* What the pointer is reading on the chart. */}
@@ -117,10 +113,8 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
     overflow-y: visible;
     text-overflow: ellipsis;
   }
-  /* Stacked, the title is the project's name and what the figure draws.
-     As the main panel the picker already names it, so the title is the
-     panel's own, and the top right is the figure's note or control. */
-  .pn__main,
+  /* The title is the project's name and what the figure draws. Stacked,
+     the top right is free of the figure's note. */
   .pn__note,
   .pn__host {
     display: none;
@@ -224,10 +218,7 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
     :global(.win__app[data-live]) .pn--fig:not(.is-open) {
       display: none;
     }
-    :global(.win__app[data-live]) :is(.pn__id, .pn__cap) {
-      display: none;
-    }
-    :global(.win__app[data-live]) :is(.pn__main, .pn__host) {
+    :global(.win__app[data-live]) .pn__host {
       display: inline;
     }
     :global(.win__app[data-live]) .pn__note:not(:empty) {

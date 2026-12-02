@@ -5,13 +5,13 @@ import type { Page } from "@playwright/test";
 // showing, and a tab that can be sent to the background and brought back.
 
 // Every post, newest first as the window lists them, with the frontmatter
-// fields the window shows and the body its readout quotes. Read with a
-// regex, a field to a line, as the posts write them.
+// fields the window shows. Read with a regex, a field to a line, as the
+// posts write them.
 export const posts = readdirSync("src/content/blog")
   .filter((f) => /\.mdx?$/.test(f))
   .map((f) => {
     const text = readFileSync(`src/content/blog/${f}`, "utf8");
-    const [, head = "", body = ""] =
+    const [, head = ""] =
       /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text) ?? [];
     const field = (name: string) =>
       new RegExp(`^${name}: *"?(.*?)"?\\r?$`, "m").exec(head)?.[1] ?? "";
@@ -20,7 +20,6 @@ export const posts = readdirSync("src/content/blog")
       stat: field("stat"),
       statLabel: field("statLabel"),
       pubDate: new Date(field("pubDate")),
-      body,
     };
   })
   .sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf());

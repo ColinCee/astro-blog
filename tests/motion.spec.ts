@@ -93,8 +93,7 @@ test.describe("laptop", () => {
           ),
       )
       .toEqual([]);
-    // The readout beside the posts shares their name and their focus.
-    await expect(page.locator(".pn.is-focus:not(.pn--pv)")).toHaveCount(1);
+    await expect(page.locator(".pn.is-focus")).toHaveCount(1);
     await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
     // The open figure took its turn in the round, and draws once the
     // picker brings it up and it is seen.

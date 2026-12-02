@@ -17,15 +17,10 @@ export function makeFocus(
   const heard: (() => void)[] = [];
   let cur = "";
 
-  // The main panel shows what the last list to have the focus has open:
-  // the posts' readout, or the projects' figure (the figure itself counts as
-  // the projects). Only a list taking the focus changes it.
   const set = (name: string) => {
     cur = name;
     for (const p of panels())
       p.classList.toggle("is-focus", p.dataset.pn === name);
-    if (name === "writing") app.dataset.main = "writing";
-    else if (name === "pick" || name === "fig") app.dataset.main = "pick";
     for (const fn of heard) fn();
   };
 

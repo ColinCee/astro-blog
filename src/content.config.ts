@@ -1,6 +1,7 @@
 import { defineCollection } from "astro:content";
 import { file, glob } from "astro/loaders";
 import { z } from "astro/zod";
+import { LANGUAGES, type Language } from "./components/home/window/languages";
 
 const blog = defineCollection({
   loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
@@ -29,8 +30,8 @@ const projects = defineCollection({
     order,
     repo: z.string(),
     href: z.url(),
-    // The short line under the name in the homepage list
-    desc: z.string(),
+    // Drawn as its logo beside the name in the homepage list
+    language: z.enum(Object.keys(LANGUAGES) as [Language, ...Language[]]),
     // The caption over the project's figure
     caption: z.string(),
     // A second line under the figure, where it has one

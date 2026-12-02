@@ -1,0 +1,110 @@
+---
+// The window's fastfetch panel: the site's favicon where fastfetch prints a
+// logo, beside the user@host line and a few key/value rows.
+import Panel from "./Panel.astro";
+
+const name = "Colin Cheung";
+const nameCjk = "張志權";
+const role = "Senior Software Engineer";
+---
+
+<Panel name="who" title="fastfetch" class="pn--who">
+  <div class="ff">
+    {/* public/favicon.svg's own shapes, in the page's colours. */}
+    <svg class="ff__mark" viewBox="0 0 128 128" aria-hidden="true">
+      <rect class="is-tile" width="128" height="128" rx="24"></rect>
+      <rect class="is-was" x="26" y="40" width="76" height="18" rx="5"></rect>
+      <rect class="is-now" x="26" y="70" width="30" height="18" rx="5"></rect>
+    </svg>
+    <dl class="ff__kv">
+      <div class="ff__who" data-dim style="--i:0">
+        <dt class="sr-only">user</dt>
+        <dd>
+          <span class="ff__u">colin</span>@<span class="ff__u">glasgow</span>
+        </dd>
+      </div>
+      <div data-dim style="--i:1">
+        <dt>name</dt>
+        <dd>{name} <span class="ff__cjk" lang="zh-Hant">{nameCjk}</span></dd>
+      </div>
+      <div class="ff__role" data-dim style="--i:2">
+        <dt>role</dt>
+        <dd>{role}</dd>
+      </div>
+    </dl>
+  </div>
+</Panel>
+
+<style>
+  .pn.pn--who {
+    container: win-who / inline-size;
+  }
+  .ff {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 1.3rem;
+    align-items: center;
+  }
+  .ff__mark {
+    display: block;
+    width: 5.6rem;
+    height: 5.6rem;
+  }
+  .ff__mark .is-tile {
+    fill: var(--page);
+    stroke: var(--line);
+    vector-effect: non-scaling-stroke;
+  }
+  /* The mark, not a second accent: the same purple bar the browser tab shows. */
+  .ff__mark .is-was {
+    fill: var(--bar);
+  }
+  .ff__mark .is-now {
+    fill: var(--accent);
+  }
+  .ff__kv {
+    margin: 0;
+  }
+  .ff__kv > div {
+    display: grid;
+    grid-template-columns: 5ch minmax(0, 1fr);
+    column-gap: 1.5ch;
+    align-items: baseline;
+  }
+  /* fastfetch colours its keys in its logo's colour. */
+  .ff__kv dt {
+    color: var(--accent);
+  }
+  .ff__kv dd {
+    min-width: 0;
+    margin: 0;
+  }
+  /* fastfetch's title line, with a rule under it. */
+  .ff__who {
+    margin-bottom: 0.35rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .ff__kv .ff__who {
+    display: block;
+    width: max-content;
+  }
+  .ff__u {
+    font-weight: 600;
+  }
+  .ff__cjk {
+    font-family: var(--cjk);
+    letter-spacing: 0.04em;
+    color: var(--dim);
+  }
+  /* Narrow, the role goes first: the hero says it. */
+  @container win-who (max-width: 24rem) {
+    .ff__role {
+      display: none;
+    }
+    .ff__mark {
+      width: 4.2rem;
+      height: 4.2rem;
+    }
+  }
+</style>

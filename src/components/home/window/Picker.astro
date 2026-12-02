@@ -1,22 +1,19 @@
 ---
-// The window's project picker: one line a project, as the writing list is
-// one line a post, each with its few words. The open project's figure is the
-// main panel beside it (Figures.astro) while the projects have the focus.
+// The window's project picker: one line a project, its name and its main
+// language's logo. The open project's figure runs under the lists
+// (Figures.astro).
 //
 // It only shows where it can work: with the script, at 60rem and wider.
 // Anywhere else the projects are the stack of figure panels and this is not
 // displayed.
-import Desc from "./Desc.astro";
 import { homeProjects } from "./data";
+import { LANGUAGES } from "./languages";
 import Panel from "./Panel.astro";
 
 const projects = await homeProjects();
 ---
 
-<Panel name="pick" class="pn--pick">
-  <Fragment slot="title"
-    ><span class="pn__n" aria-hidden="true">[2]</span>projects</Fragment
-  >
+<Panel name="pick" title="projects" class="pn--pick">
   {/* The keys the window's status line shows, said aloud. */}
   <span class="sr-only" id="win-pick-keys">
     Arrow keys select a project. Enter opens the selected project's link.
@@ -43,9 +40,14 @@ const projects = await homeProjects();
         style={`--i:${i}`}
       >
         <span class="pk__name">{p.id}</span>
-        <span class="pk__sub">
-          <Desc text={p.desc} />
-        </span>
+        <svg
+          class="pk__lang"
+          viewBox="0 0 24 24"
+          role="img"
+          aria-label={LANGUAGES[p.language].name}
+        >
+          <path d={LANGUAGES[p.language].d} />
+        </svg>
       </button>
     ))}
   </div>
@@ -56,7 +58,6 @@ const projects = await homeProjects();
   .pn.pn--pick {
     display: none;
     padding: 0.95rem 0 0.5rem;
-    container: win-pick / inline-size;
   }
   @media (min-width: 60rem) {
     :global(.win__app[data-live]) .pn.pn--pick {
@@ -75,7 +76,7 @@ const projects = await homeProjects();
     grid-template-columns: max-content minmax(0, 1fr);
     column-gap: 1.6ch;
     align-items: baseline;
-    padding: 0.45rem var(--win-pad);
+    padding: 0.6rem var(--win-pad);
     border: 0;
     border-radius: 0;
     background: none;
@@ -88,20 +89,18 @@ const projects = await homeProjects();
     color: var(--dim);
     transition: color var(--dur-fast) var(--ease);
   }
-  .pk__sub {
-    overflow: hidden;
-    text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--dim);
+  .pk__lang {
+    align-self: center;
+    justify-self: end;
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: var(--dim);
   }
-  /* The open project reads as selected only while it is what the main
-     panel shows. */
   .pk__row:hover .pk__name,
-  :global(.win__app[data-main="pick"]) .pk__row.is-sel .pk__name {
+  .pk__row.is-sel .pk__name {
     color: var(--ink);
   }
-  :global(.win__app[data-main="pick"]) .pk__row.is-sel {
+  .pk__row.is-sel {
     background: var(--win-sel);
   }
   /* Keyboard focus is a thin accent line on the row, not a second purple
@@ -110,14 +109,5 @@ const projects = await homeProjects();
     outline: 1px solid var(--accent);
     outline-offset: -3px;
     border-radius: 2px;
-  }
-  /* Narrow, each name over its line. */
-  @container win-pick (max-width: 23rem) {
-    .pk__row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .pk__sub {
-      text-align: left;
-    }
   }
 </style>
