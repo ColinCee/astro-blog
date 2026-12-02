@@ -951,9 +951,10 @@ curve in a component is a bug unless it is a content timing.
 - The name and the window rise in on load (the shared `rise` keyframe).
 - One thing keeps moving on the first screen: the reel. The window opens with
   a single round and then rests. Every panel is there from the first paint,
-  dimmed; the focus visits the projects and their figure where they show,
+  dimmed; the focus visits the projects where they show (the open figure
+  draws with them, and takes no stop of its own: it is often below the fold),
   then writing, a little over half a second a panel, and each fills as it is
-  reached: the figure draws, the rows fade up in order. The focus comes to
+  reached, the rows fading up in order. The focus comes to
   rest on writing. Under 60rem the round is writing alone; the projects play
   as they are scrolled to. Nothing types.
 - The round needs the script on time. If the module has not started 4 s
