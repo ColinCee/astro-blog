@@ -1,19 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { barsOf, hookOf } from "../src/components/home/window/readout.ts";
 import { type Card, tones } from "../src/components/home/window/tones.ts";
-import { hide, projects } from "./home.ts";
-import { fixWeather, weather } from "./weather.ts";
+import { posts, projects } from "./home.ts";
 
 // The home page's window (src/components/home/Window.astro): what its panels
-// show, where their content comes from, and how the focus, the keys and the
-// project picker behave. Its opening round and what loads when are in
-// motion.spec.ts; the home server's numbers are in homelab.spec.ts.
+// show, where their content comes from, and how the focus, the keys, the
+// main panel and the project picker behave. Its opening round and what loads
+// when are in motion.spec.ts; the home server's numbers are in
+// homelab.spec.ts.
 
 // What the window should be showing, read from the same files it is built
 // from: a post, card or project (home.ts) added there needs no change here.
-const slugs = readdirSync("src/content/blog")
-  .filter((f) => /\.mdx?$/.test(f))
-  .map((f) => f.replace(/\.mdx?$/, ""));
+const slugs = posts.map((p) => p.slug);
 const cards: Card[] = JSON.parse(
   readFileSync("src/data/anki-cards.json", "utf8"),
 );
@@ -47,17 +46,20 @@ const toWindow = (page: Page) =>
 const tab = (page: Page, id: string) =>
   page.locator(`[role="tab"][data-pick="${id}"]`);
 const openFig = (page: Page) => page.locator(".pn--fig.is-open");
+// Opens a project by the keyboard, which keeps its figure as the main panel
+// wherever the pointer goes. A mouse click would follow the project's link.
 const open = async (page: Page, id: string) => {
-  await tab(page, id).click();
+  await tab(page, id).focus();
   await expect(openFig(page)).toHaveAttribute("data-f", id);
   await openFig(page).scrollIntoViewIfNeeded();
   return openFig(page);
 };
-// The panels showing the focus, by name. Beside the picker the five figures
-// share one name and one place, so only the open one is counted.
+// The panels showing the focus, by name. The readout beside the posts shares
+// their name and never shows the focus, and beside the picker the five
+// figures share one name and one place, so only the open one is counted.
 const focused = (page: Page) =>
   page
-    .locator(".win .pn.is-focus")
+    .locator(".win .pn.is-focus:not(.pn--pv)")
     .evaluateAll((els) =>
       els
         .filter((el) => (el as HTMLElement).offsetParent)
@@ -72,6 +74,20 @@ const shown = (set: Locator, attr: string) =>
         .map((el) => el.getAttribute(name)),
     attr,
   );
+// What the main panel beside the lists is showing: a post's readout by its
+// row's index, or a figure by its project.
+const main = (page: Page) =>
+  page
+    .locator(".win__app")
+    .evaluate((app) =>
+      [...app.querySelectorAll<HTMLElement>(".pn--pv, .pn--fig")]
+        .filter((el) => el.offsetParent)
+        .map((el) =>
+          el.classList.contains("pn--pv")
+            ? `post ${[...el.querySelectorAll<HTMLElement>(".pv__post")].find((p) => !p.hidden)?.dataset.pv}`
+            : el.dataset.f,
+        ),
+    );
 // A row's result as it is shown: without the words only read aloud.
 const result = (row: Locator) =>
   row.locator(".wr__stat").evaluate((cell) =>
@@ -80,8 +96,9 @@ const result = (row: Locator) =>
       .map((el) => el.textContent)
       .join(""),
   );
-
-test.beforeEach(({ page }) => fixWeather(page));
+// A post's result as its frontmatter has it, without the arrow, which the
+// page draws.
+const resultOf = (stat: string) => stat.replace(/\s*→\s*/, "");
 
 // AGENTS.md: everything about a post lives in its frontmatter, and a new post
 // must show up everywhere with no other file changed. So the window is held
@@ -103,30 +120,19 @@ test("every post in the collection is a row, in the blog index's order", async (
   await page.goto("/");
   const rows = page.locator(".wr [data-post]");
   await expect(rows).toHaveCount(slugs.length);
-  expect(
-    await rows.evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
-  ).toEqual(index);
-  expect(
-    (
-      await rows.evaluateAll((as) => as.map((a) => a.getAttribute("data-slug")))
-    ).sort(),
-  ).toEqual([...slugs].sort());
-
-  // The same count wherever the window says it.
-  const all = page.locator(".pn--writing a.lbl--tr");
-  await expect(all).toHaveText(`all ${slugs.length} posts`);
-  await expect(all).toHaveAttribute("href", "/blog/");
-  await expect(
-    page
-      .locator(".ff__kv div", { has: page.locator("dt", { hasText: "posts" }) })
-      .locator("dd"),
-  ).toHaveText(new RegExp(`^\\s*${slugs.length}\\b`));
-  await expect(page.locator("[data-wr-pos]")).toHaveText(
-    `1 of ${slugs.length}`,
+  const hrefs = await rows.evaluateAll((as) =>
+    as.map((a) => a.getAttribute("href")),
   );
+  expect(hrefs).toEqual(index);
+  expect(hrefs).toEqual(slugs.map((s) => `/blog/${s}/`));
+  // A readout for every post, in the same order.
+  await expect(page.locator(".pv__post")).toHaveCount(slugs.length);
+
+  // The same count wherever the window says it, and the way to the rest.
   await expect(page.locator(".rt__v", { hasText: "posts" })).toHaveText(
     new RegExp(`^${slugs.length}\\s*posts$`),
   );
+  await expect(page.locator(".win__keys a")).toHaveAttribute("href", "/blog/");
 });
 
 test.describe("without JavaScript", () => {
@@ -151,19 +157,30 @@ test.describe("without JavaScript", () => {
     ).toEqual([]);
     await expect(rows.first()).toHaveCSS("opacity", "1");
 
-    // The readout is the newest post's, as written at build.
-    await expect(page.locator("[data-pv-slug]")).toHaveText(
-      (await rows.first().getAttribute("data-slug"))!,
-    );
-    expect((await page.locator("[data-pv-stat]").textContent())?.trim()).toBe(
-      await result(rows.first()),
-    );
+    // Beside the posts, the newest one's readout, as written at build.
+    await expect(page.locator(".pn--pv")).toBeVisible();
+    expect(await shown(page.locator(".pv__post"), "data-pv")).toEqual(["0"]);
+    expect(
+      (await page.locator('[data-pv="0"] .pv__stat').textContent())?.trim(),
+    ).toBe(await result(rows.first()));
 
-    // The projects are a stack: all five, no picker, no empty canvas.
+    // The projects are a stack under both: all five, no picker, no empty
+    // canvas.
     const figs = page.locator(".pn--fig");
     await expect(figs).toHaveCount(projects.length);
     for (const fig of await figs.all()) await expect(fig).toBeVisible();
     expect(await shown(figs, "data-f")).toEqual(projects);
+    const under = await page.locator(".win__app").evaluate((app) => {
+      const bottom = (sel: string) =>
+        app.querySelector(sel)!.getBoundingClientRect().bottom;
+      return (
+        app.querySelector(".pn--fig")!.getBoundingClientRect().top >=
+        Math.max(bottom(".pn--writing"), bottom(".pn--pv"))
+      );
+    });
+    expect(under, "the first project is under the posts and the readout").toBe(
+      true,
+    );
     await expect(page.locator(".pn--pick")).toBeHidden();
     await expect(page.locator("[data-radar]")).toBeHidden();
     await expect(page.locator(".rd__cnt")).toBeVisible();
@@ -178,107 +195,16 @@ test.describe("without JavaScript", () => {
     await expect(page.locator(".rt__k").first()).toHaveCSS("opacity", "1");
 
     // Nothing that needs the script is offered: no pause, no next card, no
-    // key hints.
-    for (const ctl of await page.locator(".pn__ctl, .win .lbl--bl").all())
+    // keys.
+    for (const ctl of await page.locator(".pn__ctl, .win__keys").all())
       await expect(ctl).toBeHidden();
-
-    // The one panel the script fills says why it is dashes, where "live"
-    // would have been.
-    const why = page.locator(".pn--wx .wx__nojs");
-    await expect(why).toBeVisible();
-    await expect(why).toHaveText("needs javascript");
-    await expect(page.locator("[data-wx-note]")).toHaveText("");
-    await expect(page.locator("[data-wx-temp]")).toHaveText("–");
   });
 });
 
-// Colin's last note on the design: "The fast fetch icon used to be the same
-// size as the rest of the content though. So it doesn't look like the icon's
-// bigger than the 4 rows." The favicon is as tall as the rows beside it, and
-// the panel ends where they end, at every width the panel has a different
-// shape (it loses a row, then a column, as it narrows).
-test.describe("fastfetch", () => {
-  test.use({ reducedMotion: "reduce" });
-
-  // The favicon against its rows, and what is left between the rows and the
-  // panel's padding.
-  const fits = async (page: Page) => {
-    const m = await page.locator(".pn--who").evaluate(async (panel) => {
-      await document.fonts.ready;
-      const mark = panel.querySelector(".ff__mark")!;
-      const kv = panel.querySelector(".ff__kv")!;
-      const edge = getComputedStyle(mark);
-      const icon = mark.getBoundingClientRect();
-      const rows = kv.getBoundingClientRect();
-      const frame = getComputedStyle(panel);
-      const inner =
-        panel.getBoundingClientRect().bottom -
-        parseFloat(frame.borderBottomWidth) -
-        parseFloat(frame.paddingBottom);
-      return {
-        icon:
-          icon.height +
-          parseFloat(edge.marginTop) +
-          parseFloat(edge.marginBottom),
-        rows: rows.height,
-        beside: icon.right <= rows.left && icon.width > 0,
-        under: inner - Math.max(rows.bottom, icon.bottom),
-        shownRows: [...kv.children].filter(
-          (row) => (row as HTMLElement).offsetParent,
-        ).length,
-      };
-    });
-    expect(m.beside, "the favicon sits beside the rows").toBe(true);
-    expect(m.shownRows).toBeGreaterThanOrEqual(3);
-    expect(
-      Math.abs(m.icon - m.rows),
-      `favicon ${m.icon}px against rows ${m.rows}px`,
-    ).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(m.under),
-      "space between the rows and the panel's padding",
-    ).toBeLessThanOrEqual(1);
-  };
-
-  for (const width of [320, 360, 390, 768, 1024, 1280, 1440, 1920])
-    test(`${width}: the favicon is as tall as its rows, with nothing under them`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
-      await ready(page);
-      await fits(page);
-    });
-
-  // From 46rem to 80rem the Glasgow panel shares fastfetch's row, and a row
-  // is as tall as its tallest panel. The sky with the most to say is
-  // "freezing drizzle", which takes two lines there: it must not be what
-  // sets the height.
-  for (const width of [736, 768, 820])
-    test(`${width}: the longest sky leaves nothing under the rows either`, async ({
-      page,
-    }) => {
-      await page.route("https://api.open-meteo.com/**", (route) =>
-        route.fulfill({
-          json: {
-            ...weather,
-            current: { ...weather.current, weather_code: 56 },
-          },
-        }),
-      );
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/");
-      await ready(page);
-      await expect(page.locator("[data-wx-text]")).toHaveText(
-        "freezing drizzle",
-      );
-      await fits(page);
-    });
-});
-
-// What a reader would see at once: the page scrolling sideways, or one panel
-// lying over another. layout.spec.ts covers the widths every page shares;
-// these are the window's own steps, either side of each breakpoint.
+// What a reader would see at once: the page scrolling sideways, or one part
+// of the window lying over another. layout.spec.ts covers the widths every
+// page shares; these are the window's own steps, either side of each
+// breakpoint.
 test.describe("layout", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -297,9 +223,13 @@ test.describe("layout", () => {
       ).toBeLessThanOrEqual(1);
       const clash = await page.locator(".win").evaluate((win) => {
         const frame = win.getBoundingClientRect();
-        const boxes = [...win.querySelectorAll<HTMLElement>(".pn")]
-          .filter((p) => p.offsetParent)
-          .map((p) => ({ name: p.dataset.pn, r: p.getBoundingClientRect() }));
+        const app = win.querySelector(".win__app")!;
+        const boxes = [...app.children]
+          .filter((el) => (el as HTMLElement).offsetParent)
+          .map((el) => ({
+            name: (el as HTMLElement).dataset.pn ?? el.className.split(" ")[0],
+            r: el.getBoundingClientRect(),
+          }));
         const found: string[] = [];
         for (const [i, a] of boxes.entries()) {
           if (a.r.left < frame.left - 0.5 || a.r.right > frame.right + 0.5)
@@ -313,11 +243,15 @@ test.describe("layout", () => {
             )
               found.push(`${a.name} over ${b.name}`);
         }
-        return { found, count: boxes.length };
+        const panels = [...app.querySelectorAll<HTMLElement>(".pn")].filter(
+          (p) => p.offsetParent,
+        ).length;
+        return { found, panels };
       });
       expect(clash.found).toEqual([]);
-      // Eight panels with the picker (60rem and wider), eleven stacked.
-      expect(clash.count).toBe(width >= 960 ? 8 : 6 + projects.length);
+      // From 60rem the posts, their readout and the projects' list; under
+      // it the posts and the five projects stacked.
+      expect(clash.panels).toBe(width >= 960 ? 3 : 1 + projects.length);
     });
 });
 
@@ -332,8 +266,13 @@ test.describe("laptop", () => {
     await page.goto("/");
     await pickerReady(page);
     expect(await focused(page)).toEqual(["writing"]);
-    for (const name of ["skills", "who", "wx", "writing", "pick", "fig"]) {
-      const panel = page.locator(`.pn[data-pn="${name}"]:visible`);
+    // The figure shows only once the projects have had the focus.
+    for (const [name, sel] of [
+      ["pick", ".pn--pick"],
+      ["fig", ".pn--fig.is-open"],
+      ["writing", ".pn--writing"],
+    ]) {
+      const panel = page.locator(sel);
       await panel.scrollIntoViewIfNeeded();
       // The title's corner: every panel has one, and nothing there acts on
       // the pointer.
@@ -363,8 +302,8 @@ test.describe("laptop", () => {
     // The wheel gives it back to the pointer, without the pointer moving.
     await page.mouse.wheel(0, -300);
     await expect.poll(() => focused(page)).not.toEqual(["pick"]);
-    await page.locator('.pn[data-pn="skills"]').hover();
-    await expect.poll(() => focused(page)).toEqual(["skills"]);
+    await page.locator(".pn--writing").hover();
+    await expect.poll(() => focused(page)).toEqual(["writing"]);
     await page.locator(".win__bar").hover();
     await expect.poll(() => focused(page)).toEqual(["pick"]);
   });
@@ -377,40 +316,87 @@ test.describe("laptop", () => {
     await toWindow(page);
     const rows = page.locator(".wr [data-post]");
     const row = rows.nth(2);
+    const post = posts[2];
     await row.hover();
     await expect(row).toHaveClass(/is-sel/);
     await expect(page.locator(".wr .is-sel")).toHaveCount(1);
-    await expect(page.locator("[data-pv-slug]")).toHaveText(
-      (await row.getAttribute("data-slug"))!,
-    );
-    await expect(page.locator("[data-wr-pos]")).toHaveText(
-      `3 of ${slugs.length}`,
-    );
-    await expect(page.locator("[data-pv-pos]")).toHaveText(
-      `3 of ${slugs.length}`,
-    );
-    expect(await page.locator("[data-pv-stat]").textContent()).toBe(
-      await result(row),
-    );
-    await expect(page.locator("[data-pv-date]")).toHaveText(
-      (await row.getAttribute("data-date"))!,
-    );
-    await expect(page.locator("[data-pv-read]")).toHaveText(
-      (await row.getAttribute("data-read"))!,
-    );
-    // The label's arrow, if it has one, is drawn; its words are the row's.
-    const label = (await row.getAttribute("data-label"))!;
+    await expect.poll(() => main(page)).toEqual(["post 2"]);
+    const pv = page.locator('[data-pv="2"]');
+    expect(await pv.locator(".pv__stat").textContent()).toBe(await result(row));
+    expect(await result(row)).toBe(resultOf(post.stat));
+    // The label's arrow, if it has one, is drawn; its words are the post's.
     expect(
-      (await page.locator("[data-pv-label]").textContent())?.replace(/\s/g, ""),
-    ).toBe(label.replace(/[\s→]/g, ""));
-    await expect(page.locator("[data-pv-label] .stat-arrow")).toHaveCount(
-      label.split("→").length - 1,
+      (await pv.locator(".pv__label").textContent())?.replace(/\s/g, ""),
+    ).toBe(post.statLabel.replace(/[\s→]/g, ""));
+    await expect(pv.locator(".pv__label .stat-arrow")).toHaveCount(
+      post.statLabel.split("→").length - 1,
     );
+    // The old and new values to scale where they are amounts of one kind,
+    // and the post's opening.
+    const [before, after] = post.stat.split("→").map((s) => s.trim());
+    await expect(pv.locator(".pv__bars i")).toHaveCount(
+      after && barsOf(before, after) ? 2 : 0,
+    );
+    await expect(pv.locator(".pv__hook")).toHaveText(hookOf(post.body));
 
     // Enter with nothing focused opens the selected post.
     const href = await row.getAttribute("href");
     await page.keyboard.press("Enter");
     await page.waitForURL(`**${href}`);
+  });
+
+  // Beside the lists is one main panel, showing what the last list to have
+  // the focus has selected, and only the focused list has the accent: never
+  // the main panel, which only restates it.
+  test("the main panel shows the hovered post's readout or the hovered project's figure", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await pickerReady(page);
+    const rows = page.locator(".wr [data-post]");
+    const border = (sel: string) =>
+      page.locator(sel).evaluate((el) => getComputedStyle(el).borderTopColor);
+    // The accent, once its transition has ended, on the one panel.
+    const accented = async () => {
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSTransition)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
+      const line = await border(".pn--pv");
+      const out: string[] = [];
+      for (const sel of [".pn--writing", ".pn--pick"])
+        if ((await border(sel)) !== line) out.push(sel);
+      return out;
+    };
+
+    await rows.nth(1).hover();
+    await expect.poll(() => main(page)).toEqual(["post 1"]);
+    await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
+    await expect.poll(accented).toEqual([".pn--writing"]);
+
+    await tab(page, projects[2]).hover();
+    await expect.poll(() => main(page)).toEqual([projects[2]]);
+    await expect(page.locator(".pn--pick")).toHaveClass(/is-focus/);
+    await expect(page.locator(".pn--writing")).not.toHaveClass(/is-focus/);
+    await expect.poll(accented).toEqual([".pn--pick"]);
+    // The posts kept their selection.
+    await expect(rows.nth(1)).toHaveClass(/is-sel/);
+
+    await rows.nth(3).hover();
+    await expect.poll(() => main(page)).toEqual(["post 3"]);
+    await expect.poll(accented).toEqual([".pn--writing"]);
+
+    // j is the posts' key: it takes the main panel back from the projects.
+    await tab(page, projects[1]).hover();
+    await expect.poll(() => main(page)).toEqual([projects[1]]);
+    await page.keyboard.press("j");
+    await expect.poll(() => main(page)).toEqual(["post 4"]);
+    await expect(rows.nth(4)).toBeFocused();
+    await expect.poll(accented).toEqual([".pn--writing"]);
   });
 
   test("j and k move through the posts, only while the window is in view", async ({
@@ -424,7 +410,7 @@ test.describe("laptop", () => {
         sel: [...document.querySelectorAll(".wr [data-post]")].findIndex((r) =>
           r.classList.contains("is-sel"),
         ),
-        at: document.activeElement?.getAttribute("data-slug") ?? null,
+        at: document.activeElement?.getAttribute("href") ?? null,
       }));
 
     // Scrolled to the footer, the keys are the page's. Read once after a
@@ -435,7 +421,6 @@ test.describe("laptop", () => {
         behavior: "instant",
       }),
     );
-    // The window's foot may still show there; the list itself has gone.
     await expect(page.locator(".pn--writing")).not.toBeInViewport({
       ratio: 0.25,
     });
@@ -447,14 +432,14 @@ test.describe("laptop", () => {
     // Back at the window, they move the selection and the real focus.
     await toWindow(page);
     await page.keyboard.press("j");
-    const second = await rows.nth(1).getAttribute("data-slug");
+    const second = await rows.nth(1).getAttribute("href");
     await expect.poll(state).toEqual({ sel: 1, at: second });
-    await expect(page.locator("[data-pv-slug]")).toHaveText(second!);
+    await expect.poll(() => main(page)).toEqual(["post 1"]);
     expect(await focused(page)).toEqual(["writing"]);
     await page.keyboard.press("k");
     await expect
       .poll(state)
-      .toEqual({ sel: 0, at: await rows.first().getAttribute("data-slug") });
+      .toEqual({ sel: 0, at: await rows.first().getAttribute("href") });
     // Past either end it stays put.
     await page.keyboard.press("k");
     await page.waitForTimeout(150);
@@ -462,9 +447,8 @@ test.describe("laptop", () => {
 
     await page.keyboard.press("j");
     await expect.poll(state).toEqual({ sel: 1, at: second });
-    const href = await rows.nth(1).getAttribute("href");
     await page.keyboard.press("Enter");
-    await page.waitForURL(`**${href}`);
+    await page.waitForURL(`**${second}`);
   });
 
   // They are the window's keys, not the page's: with the keyboard on the
@@ -498,7 +482,11 @@ test.describe("laptop", () => {
       await page.keyboard.press("j");
       const still = await ctl.evaluate((el) => el === document.activeElement);
       if (!still || (await sel()) !== 0)
-        moved.push((await ctl.textContent())?.trim() || "(unnamed)");
+        moved.push(
+          (await ctl.textContent())?.trim() ||
+            (await ctl.getAttribute("aria-label")) ||
+            "(unnamed)",
+        );
     }
     expect(moved, "controls that j took the keyboard from").toEqual([]);
 
@@ -533,20 +521,14 @@ test.describe("laptop", () => {
           .evaluateAll((els) => els.map((el) => el.getAttribute("data-pick"))),
       ).toEqual([projects[i]]);
       await expect(tab(page, projects[i])).toBeFocused();
-      await expect(page.locator("[data-pk-pos]")).toHaveText(
-        `${i + 1} of ${projects.length}`,
-      );
-      expect(await shown(page.locator(".rv [data-rv]"), "data-rv")).toEqual([
-        projects[i],
-      ]);
       await expect(openFig(page)).toHaveAttribute(
         "aria-label",
         new RegExp(`^${projects[i]}: `),
       );
     };
 
-    // The key hints in the border are hidden from a screen reader; the list
-    // says the same in words of its own.
+    // The status line's keys are hidden from a screen reader; the list says
+    // the same in words of its own.
     await expect(page.getByRole("tablist")).toHaveAccessibleDescription(
       /arrow keys.+enter/i,
     );
@@ -554,7 +536,7 @@ test.describe("laptop", () => {
     // With the keyboard somewhere else, an arrow key is the page's.
     await page.keyboard.press("ArrowDown");
     await page.waitForTimeout(250);
-    expect(await shown(figs, "data-f")).toEqual([projects[0]]);
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[0]);
 
     await tab(page, projects[0]).focus();
     await at(0);
@@ -575,7 +557,7 @@ test.describe("laptop", () => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await page.keyboard.press("ArrowDown");
     await page.waitForTimeout(250);
-    expect(await shown(figs, "data-f")).toEqual([projects[0]]);
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[0]);
 
     // A mouse opens a project by moving over its row.
     await tab(page, projects[2]).hover();
@@ -583,83 +565,104 @@ test.describe("laptop", () => {
     expect(await shown(figs, "data-f")).toEqual([projects[2]]);
   });
 
-  // Picking a project marks what it is tied to elsewhere in the window. The
-  // ties are data (src/data/projects.json: `posts`, `runsOn`), and only the
-  // plainly true ones are there. A tie for home-lab or anki-chinese to a
-  // post is Colin's to add; this test then changes with it.
-  test("the open project marks its posts and the project it runs on", async ({
+  // A mouse click goes where enter goes, to the project's own link; the
+  // space bar only opens it in the window, as hovering does. The links leave
+  // the site, so they are answered here.
+  test("a mouse click on a project follows its link, and the space bar does not", async ({
+    page,
+    context,
+  }) => {
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) =>
+        route.fulfill({ contentType: "text/html", body: "<p>elsewhere</p>" }),
+    );
+    await page.goto("/");
+    await pickerReady(page);
+    const link = (id: string) =>
+      page.locator(`.pn--fig[data-f="${id}"] .pn__link`).getAttribute("href");
+
+    await tab(page, projects[1]).focus();
+    await page.keyboard.press("Space");
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[1]);
+    await tab(page, projects[2]).focus();
+    await page.keyboard.press("Space");
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[2]);
+    // Read once, after a moment for a page to start loading.
+    await page.waitForTimeout(250);
+    expect(new URL(page.url()).pathname).toBe("/");
+
+    // Ctrl and a click: a new tab, and this one stays.
+    const opened = context.waitForEvent("page");
+    await tab(page, projects[3]).click({ modifiers: ["Control"] });
+    const other = await opened;
+    await other.waitForLoadState();
+    expect(other.url()).toBe(new URL((await link(projects[3]))!).href);
+    await other.close();
+    expect(new URL(page.url()).pathname).toBe("/");
+
+    const href = new URL((await link(projects[1]))!).href;
+    await tab(page, projects[1]).click();
+    await page.waitForURL(href);
+  });
+
+  test("enter on a project follows its link", async ({ page, context }) => {
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) =>
+        route.fulfill({ contentType: "text/html", body: "<p>elsewhere</p>" }),
+    );
+    await page.goto("/");
+    await pickerReady(page);
+    await tab(page, projects[0]).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[1]);
+    const href = await page
+      .locator(`.pn--fig[data-f="${projects[1]}"] .pn__link`)
+      .getAttribute("href");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(new URL(href!).href);
+  });
+
+  test("enter does not open the post hidden behind a project", async ({
     page,
   }) => {
     await page.goto("/");
     await pickerReady(page);
-    const marks = async () => ({
-      posts: (
-        await page
-          .locator(".wr__row.is-rel")
-          .evaluateAll((els) => els.map((el) => el.getAttribute("data-slug")))
-      ).sort(),
-      projects: await page
-        .locator(".pk__row.is-rel")
-        .evaluateAll((els) => els.map((el) => el.getAttribute("data-pick"))),
-    });
-    const all = [...slugs].sort();
-    const tied: Record<string, Awaited<ReturnType<typeof marks>>> = {
-      dissertation: {
-        posts: all.filter((s) => s.startsWith("dissertation-revival-")),
-        projects: [],
-      },
-      "flight-tracker": { posts: [], projects: ["home-lab"] },
-      "home-lab": { posts: [], projects: ["flight-tracker"] },
-      "anki-chinese": { posts: [], projects: [] },
-      "colincheung.dev": { posts: all, projects: [] },
-    };
-    expect(Object.keys(tied).sort()).toEqual([...projects].sort());
-    expect(tied.dissertation.posts.length).toBeGreaterThan(0);
+    await tab(page, projects[1]).hover();
+    await expect(page.locator(".win__app")).toHaveAttribute(
+      "data-main",
+      "pick",
+    );
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+    await page.keyboard.press("Enter");
+    // Read once, after a moment for a page to start loading.
+    await page.waitForTimeout(250);
+    expect(new URL(page.url()).pathname).toBe("/");
+  });
 
-    // Nothing is marked while the focus is on writing.
-    expect(await marks()).toEqual({ posts: [], projects: [] });
-    for (const id of projects) {
-      await tab(page, id).focus();
-      await expect(openFig(page)).toHaveAttribute("data-f", id);
-      await expect.poll(marks, id).toEqual(tied[id]);
+  // The readout is hidden from screen readers, so each row still says its
+  // post's result aloud.
+  test("each post row says its result to a screen reader", async ({ page }) => {
+    await page.goto("/");
+    const rows = page.locator(".wr__row");
+    for (const [i, p] of posts.entries()) {
+      if (!p.statLabel) continue;
+      const label = p.statLabel.replaceAll("→", "to").trim();
+      expect(await rows.nth(i).ariaSnapshot()).toContain(label);
     }
-    // A mark is shown, not only set.
-    await tab(page, "dissertation").focus();
-    const mark = page.locator(".wr__row.is-rel").first();
-    await expect
-      .poll(() =>
-        mark.evaluate((el) => getComputedStyle(el, "::before").opacity),
-      )
-      .toBe("1");
-
-    // The marks belong to the projects' focus: on writing they go, and come
-    // back when the pointer leaves, since the keyboard is still in the picker.
-    await page.locator(".pn--writing").hover({ position: { x: 4, y: 12 } });
-    await expect.poll(marks).toEqual({ posts: [], projects: [] });
-    await page.locator(".win__bar").hover();
-    await expect.poll(marks).toEqual(tied.dissertation);
   });
 
   // DESIGN.md: anything drawn is true, or says that it is not. The radar
-  // says "simulated"; the dissertation's curves are drawn by hand, and its
-  // caption (the panel's title beside the picker, and its name read aloud)
-  // says so, as does the chart's axis label in the stack.
+  // says "simulated"; the dissertation's curves are drawn by hand, and the
+  // figure says so in words a reader can see, as does its name read aloud.
   test("the dissertation's figure says it is sketched", async ({ page }) => {
     await page.goto("/");
     await pickerReady(page);
     const fig = await open(page, "dissertation");
     await expect(fig).toHaveAttribute("aria-label", /\bsketched\b/);
-    const caption = fig.locator(".pn__cap");
-    await expect(caption).toBeVisible();
-    await expect(caption).toHaveText(/\bsketched\b/);
-    // Whole, not cut to an ellipsis before the word.
-    expect(
-      await fig
-        .locator(".pn__t")
-        .evaluate((title) => title.scrollWidth - title.clientWidth),
-    ).toBeLessThanOrEqual(0);
-    // The title has the word there, so the axis label leaves it out.
-    await expect(fig.locator(".ch__sk")).toBeHidden();
+    // The words shown, not every word in the panel.
+    await expect(fig).toContainText(/\bsketched\b/, { useInnerText: true });
     // Stacked, the title is the project's name: the axis label says it.
     await page.setViewportSize({ width: 390, height: 844 });
     const axis = page.locator('[data-f="dissertation"] .ch__y');
@@ -709,254 +712,19 @@ test.describe("laptop", () => {
         },
       };
     };
-    const count = page.locator('[data-rv="anki-chinese"] .rv__v');
     // The first card is in the page as built.
     expect(await said()).toEqual(want(cards[0]));
-    await expect(count).toHaveText(`1of ${cards.length}`);
 
     const next = fig.locator("[data-anki-next]");
     await expect(next).toHaveText("next card");
     await next.click();
     await expect.poll(said).toEqual(want(cards[1]));
-    await expect(count).toHaveText(`2of ${cards.length}`);
     // Its lines are drawn again, not left blank.
     await expect(fig.locator(".fg")).toHaveClass(/is-drawn/);
 
     // Round the deck and back to the first.
     for (let i = 2; i <= cards.length; i++) await next.click();
     await expect.poll(said).toEqual(want(cards[0]));
-    await expect(count).toHaveText(`1of ${cards.length}`);
-  });
-
-  test("the weather panel shows the reading, the day's line and now", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await ready(page);
-    const hours = weather.hourly.temperature_2m;
-    await expect(page.locator("[data-wx-temp]")).toHaveText("10");
-    await expect(page.locator("[data-wx-text]")).toHaveText("overcast");
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    await expect(page.locator(".wx__nojs")).toBeHidden();
-    await expect(page.locator("[data-wx-hi]")).toHaveText(
-      `${Math.max(...hours)}°`,
-    );
-    await expect(page.locator("[data-wx-lo]")).toHaveText(
-      `${Math.min(...hours)}°`,
-    );
-    // One point an hour, and the line is on screen, not waiting clipped.
-    const d = await page.locator("[data-wx-line]").getAttribute("d");
-    expect(d?.split("L").length).toBe(hours.length);
-    await expect(page.locator("[data-wx-plot]")).toHaveClass(/is-drawn/);
-    await expect(page.locator("[data-wx-plot] .plot__svg")).toHaveCSS(
-      "clip-path",
-      "inset(-8px -8px -8px 0px)",
-    );
-    // "now" is at 13:00, the fixture's hour, 13 of the 23 steps across.
-    const here = page.locator("[data-wx-here]");
-    await expect(here).toBeVisible();
-    await expect(here).toHaveText("now");
-    await expect(here).toHaveCSS("opacity", "1");
-    expect(
-      await here.evaluate((el) => parseFloat((el as HTMLElement).style.left)),
-    ).toBeCloseTo((13 / 23) * 100, 1);
-
-    // The pointer reads any hour, in the border where "live" was.
-    const plot = page.locator("[data-wx-plot]");
-    const box = (await plot.boundingBox())!;
-    await plot.hover({
-      position: { x: (box.width * 6) / 23, y: box.height / 2 },
-    });
-    await expect(page.locator("[data-wx-note]")).toHaveText(
-      `06:00 ${hours[6]}°`,
-    );
-    await expect(page.locator("[data-wx-cross]")).toBeVisible();
-    await expect(page.locator("[data-wx-dot]")).toBeVisible();
-    await page.locator(".win__bar").hover();
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    await expect(page.locator("[data-wx-cross]")).toBeHidden();
-    await expect(page.locator("[data-wx-dot]")).toBeHidden();
-  });
-
-  // A reading is real or it is a dash: never a stand-in number.
-  test("with no weather, the panel says offline and keeps its dashes", async ({
-    page,
-  }) => {
-    await page.route("https://api.open-meteo.com/**", (r) => r.abort());
-    await page.goto("/");
-    await ready(page);
-    await expect(page.locator("[data-wx-note]")).toHaveText("offline");
-    // Offline is the script's word; "needs javascript" is not for here.
-    await expect(page.locator(".wx__nojs")).toBeHidden();
-    await expect(page.locator("[data-wx-temp]")).toHaveText("–");
-    await expect(page.locator("[data-wx-text]")).toHaveText("");
-    await expect(page.locator("[data-wx-line]")).toHaveAttribute("d", "");
-    await expect(page.locator("[data-wx-here]")).toBeHidden();
-  });
-
-  test("a reading below zero has a real minus, and one without hours stands alone", async ({
-    page,
-  }) => {
-    await page.route("https://api.open-meteo.com/**", (r) =>
-      r.fulfill({
-        json: { current: { temperature_2m: -2.6, weather_code: 71 } },
-      }),
-    );
-    await page.goto("/");
-    await ready(page);
-    await expect(page.locator("[data-wx-temp]")).toHaveText("−3");
-    await expect(page.locator("[data-wx-text]")).toHaveText("light snow");
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    await expect(page.locator("[data-wx-line]")).toHaveAttribute("d", "");
-  });
-
-  // "live" has to stay true on a tab left open: the reading is asked for
-  // again every half hour while the tab is showing, and when it is shown
-  // again with a reading that old. On the page's own clock, so half an hour
-  // takes no time here.
-  test("the weather is asked for again every half hour, and only while the tab is showing", async ({
-    page,
-  }) => {
-    // How many times the page has asked to hear of a resize, or of the
-    // pointer on the plot, so a second answer can be seen not to add a
-    // second set of listeners.
-    await page.addInitScript(() => {
-      const w = window as unknown as { listens: Record<string, number> };
-      w.listens = { "window resize": 0, "plot pointermove": 0 };
-      const add = EventTarget.prototype.addEventListener;
-      EventTarget.prototype.addEventListener = function (
-        this: EventTarget,
-        ...args: Parameters<typeof add>
-      ) {
-        const on =
-          this === window
-            ? "window"
-            : this instanceof Element && this.matches("[data-wx-plot]")
-              ? "plot"
-              : "";
-        const key = `${on} ${args[0]}`;
-        if (key in w.listens) w.listens[key] += 1;
-        return add.apply(this, args);
-      };
-    });
-    const listens = () =>
-      page.evaluate(
-        () =>
-          (window as unknown as { listens: Record<string, number> }).listens,
-      );
-    // Two hours on and two degrees up, with rain.
-    const later = {
-      current: {
-        time: weather.current.time.replace("T13:00", "T15:00"),
-        temperature_2m: 12,
-        weather_code: 61,
-      },
-      hourly: {
-        temperature_2m: weather.hourly.temperature_2m.map((t) => t + 2),
-      },
-    };
-    let asked = 0;
-    await page.route("https://api.open-meteo.com/**", (route) => {
-      asked += 1;
-      return route.fulfill({ json: asked === 1 ? weather : later });
-    });
-    await page.clock.install();
-    await page.goto("/");
-    await ready(page);
-    const temp = page.locator("[data-wx-temp]");
-    const here = page.locator("[data-wx-here]");
-    await expect(temp).toHaveText("10");
-    await expect(page.locator("[data-wx-plot]")).toHaveClass(/is-drawn/);
-    const first = await listens();
-    expect(first["plot pointermove"]).toBe(1);
-    expect(first["window resize"]).toBeGreaterThan(0);
-    // "Not yet" is read once, after the clock has moved and a moment has
-    // gone by for a request to show up in.
-    const quiet = async (count: number, when: string) => {
-      await page.waitForTimeout(250);
-      expect(asked, when).toBe(count);
-    };
-
-    await page.clock.fastForward("29:00");
-    await quiet(1, "asked again before the half hour");
-    await page.clock.fastForward("02:00");
-    await expect(temp).toHaveText("12");
-    await expect(page.locator("[data-wx-text]")).toHaveText("light rain");
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    await expect(page.locator("[data-wx-hi]")).toHaveText(
-      `${Math.max(...later.hourly.temperature_2m)}°`,
-    );
-    expect(
-      await here.evaluate((el) => parseFloat((el as HTMLElement).style.left)),
-      "now moves to the new reading's hour",
-    ).toBeCloseTo((15 / 23) * 100, 1);
-    expect(asked).toBe(2);
-
-    // In the background nothing is asked for, however long.
-    await hide(page, true);
-    await page.clock.fastForward("03:00:00");
-    await quiet(2, "asked while the tab was hidden");
-    // Shown again with a reading hours old: asked at once.
-    await hide(page, false);
-    await expect.poll(() => asked).toBe(3);
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    // Hidden for five minutes and shown: that reading will do.
-    await hide(page, true);
-    await page.clock.fastForward("05:00");
-    await hide(page, false);
-    await quiet(3, "asked again with a reading five minutes old");
-
-    // Three answers on, the panel listens as it did after the first.
-    expect(await listens()).toEqual(first);
-    // And the pointer still reads an hour off the newest line, once.
-    const plot = page.locator("[data-wx-plot]");
-    const box = (await plot.boundingBox())!;
-    await plot.hover({
-      position: { x: (box.width * 6) / 23, y: box.height / 2 },
-    });
-    await expect(page.locator("[data-wx-note]")).toHaveText(
-      `06:00 ${later.hourly.temperature_2m[6]}°`,
-    );
-    await expect(page.locator("[data-wx-cross]:not([hidden])")).toHaveCount(1);
-  });
-
-  // A reading that could not be renewed is still the last one seen, but it
-  // is no longer live: the border says when it was taken.
-  test("when asking again fails, the reading stays and the border says when it was seen", async ({
-    page,
-  }) => {
-    let asked = 0;
-    await page.route("https://api.open-meteo.com/**", (route) => {
-      asked += 1;
-      return asked === 2 ? route.abort() : route.fulfill({ json: weather });
-    });
-    await page.clock.install();
-    await page.goto("/");
-    await ready(page);
-    const note = page.locator("[data-wx-note]");
-    await expect(note).toHaveText("live");
-
-    await page.clock.fastForward("31:00");
-    // The fixture's reading was taken at 13:00.
-    await expect(note).toHaveText("last seen 13:00");
-    await expect(page.locator("[data-wx-temp]")).toHaveText("10");
-    await expect(page.locator("[data-wx-text]")).toHaveText("overcast");
-    await expect(page.locator("[data-wx-here]")).toBeVisible();
-
-    // The pointer borrows the border and gives it back as it was.
-    const plot = page.locator("[data-wx-plot]");
-    const box = (await plot.boundingBox())!;
-    await plot.hover({
-      position: { x: (box.width * 6) / 23, y: box.height / 2 },
-    });
-    await expect(note).toHaveText(`06:00 ${weather.hourly.temperature_2m[6]}°`);
-    await page.locator(".win__bar").hover();
-    await expect(note).toHaveText("last seen 13:00");
-
-    // The next answer is live again.
-    await page.clock.fastForward("30:00");
-    await expect(note).toHaveText("live");
-    expect(asked).toBe(3);
   });
 
   test("the radar draws when its project is opened, and pause holds it", async ({
@@ -1024,12 +792,12 @@ test.describe("laptop", () => {
 
     const anki = await open(page, "anki-chinese");
     const next = anki.locator("[data-anki-next]");
-    const count = page.locator('[data-rv="anki-chinese"] .rv__v');
+    const hanzi = anki.locator("[data-anki-hanzi]");
     await next.click();
-    await expect(count).toHaveText(`2of ${cards.length}`);
+    await expect(hanzi).toHaveText(cards[1].hanzi);
     await expect(next).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(count).toHaveText(`3of ${cards.length}`);
+    await expect(hanzi).toHaveText(cards[2 % cards.length].hanzi);
 
     for (const id of ["flight-tracker", "home-lab"]) {
       const pause = (await open(page, id)).locator("[data-pause]");
@@ -1057,15 +825,17 @@ test.describe("laptop", () => {
       const fig = await open(page, "home-lab");
       await expect(fig).toHaveClass(/is-live/);
       const traffic = () =>
-        fig.locator(".lab__tun").evaluate((tun) => {
+        fig.locator(".lab__tun").evaluate(async (tun) => {
           const run = tun
             .getAnimations({ subtree: true })
             .find(
               (a) => (a.effect as KeyframeEffect).pseudoElement === "::before",
             );
-          return run
-            ? { state: run.playState, at: Number(run.currentTime) }
-            : null;
+          if (!run) return null;
+          // A pause takes hold on the next frame, and until then its time
+          // still moves: read it once it has.
+          await run.ready;
+          return { state: run.playState, at: Number(run.currentTime) };
         });
       const state = async () => (await traffic())?.state;
       const away = () => page.mouse.move(2, 2);
@@ -1119,9 +889,7 @@ test.describe("laptop", () => {
     // The figure's last stop is this visit's own time to first byte, from
     // the browser's timing of the page request. With motion off it does not
     // count up, so what is read is the number itself.
-    test("the first byte is this visit's, in the figure and the readout", async ({
-      page,
-    }) => {
+    test("the first byte is this visit's", async ({ page }) => {
       await page.goto("/");
       await pickerReady(page);
       const fig = await open(page, "colincheung.dev");
@@ -1134,14 +902,71 @@ test.describe("laptop", () => {
         return Math.max(1, Math.round(nav.responseStart - nav.startTime));
       });
       await expect(ms).toHaveText(String(measured));
-      await expect(
-        page.locator('[data-rv="colincheung.dev"] [data-ttfb]'),
-      ).toHaveText(String(measured));
       await expect(fig.locator("[data-rt-note]")).toHaveText(
         "measured in your browser",
       );
     });
   });
+});
+
+// A tap opens a project in the window, as hovering does; only a mouse click
+// leaves the page for the project's link.
+test.describe("a touch screen beside the picker", () => {
+  test.use({ viewport: laptop, hasTouch: true });
+
+  test("a tap on a project opens it here, not its link", async ({
+    page,
+    context,
+  }) => {
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) =>
+        route.fulfill({ contentType: "text/html", body: "<p>elsewhere</p>" }),
+    );
+    await page.goto("/");
+    await pickerReady(page);
+    await tab(page, projects[3]).tap();
+    await expect(openFig(page)).toHaveAttribute("data-f", projects[3]);
+    // Read once, after a moment for a page to start loading.
+    await page.waitForTimeout(250);
+    expect(new URL(page.url()).pathname).toBe("/");
+  });
+});
+
+// The readout's result is set large. However long a post's result, it stays
+// inside its panel, at the narrowest the panel is beside the posts and at a
+// laptop's width.
+test.describe("the readout", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  for (const width of [1000, 1440])
+    test(`${width}: every post's result fits its panel`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await ready(page);
+      await toWindow(page);
+      const rows = page.locator(".wr [data-post]");
+      const over: string[] = [];
+      for (const [i, row] of (await rows.all()).entries()) {
+        await row.hover();
+        await expect.poll(() => main(page)).toEqual([`post ${i}`]);
+        const fit = await page.locator(".pn--pv").evaluate(async (panel, i) => {
+          await document.fonts.ready;
+          const stat = panel.querySelector(`[data-pv="${i}"] .pv__stat`)!;
+          const inner = panel.getBoundingClientRect();
+          return {
+            scrolls: panel.scrollWidth - panel.clientWidth,
+            past:
+              stat.getBoundingClientRect().right -
+              (inner.left + panel.clientWidth),
+            wider: stat.scrollWidth - stat.clientWidth,
+          };
+        }, i);
+        if (fit.scrolls > 0 || fit.past > 0.5 || fit.wider > 0)
+          over.push(`${slugs[i]}: ${JSON.stringify(fit)}`);
+      }
+      expect(over, "results wider than their panel").toEqual([]);
+    });
 });
 
 // The picker shows at 60rem and wider. On the line itself and one pixel
@@ -1155,12 +980,18 @@ test.describe("the picker's breakpoint", () => {
     const figs = page.locator(".pn--fig");
     const picker = async () => {
       await expect(page.locator(".pn--pick")).toBeVisible();
-      expect(await shown(figs, "data-f")).toEqual([projects[0]]);
       await expect(figs.first()).toHaveAttribute("role", "tabpanel");
-      expect(new Set(await shown(figs, "data-pn"))).toEqual(new Set(["fig"]));
+      await expect(page.locator('.pn--fig[data-pn="fig"]')).toHaveCount(
+        projects.length,
+      );
+      // One figure, as the main panel, once the projects have the focus.
+      await tab(page, projects[0]).focus();
+      expect(await shown(figs, "data-f")).toEqual([projects[0]]);
+      await expect(page.locator(".pn--pv")).toBeHidden();
     };
     const stack = async () => {
       await expect(page.locator(".pn--pick")).toBeHidden();
+      await expect(page.locator(".pn--pv")).toBeHidden();
       expect(await shown(figs, "data-f")).toEqual(projects);
       // Each is a panel in its own right, with a name of its own.
       await expect
@@ -1176,9 +1007,6 @@ test.describe("the picker's breakpoint", () => {
     await page.setViewportSize({ width: 959, height: 900 });
     await stack();
     await page.setViewportSize({ width: 960, height: 900 });
-    await expect(page.locator('.pn--fig[data-pn="fig"]')).toHaveCount(
-      projects.length,
-    );
     await picker();
   });
 });
@@ -1192,6 +1020,9 @@ test.describe("phone", () => {
     await page.goto("/");
     await ready(page);
     await expect(page.locator(".pn--pick")).toBeHidden();
+    // Nor a readout beside the posts, nor keys to press.
+    await expect(page.locator(".pn--pv")).toBeHidden();
+    await expect(page.locator(".win__keys")).toBeHidden();
     const figs = page.locator(".pn--fig");
     await expect(figs).toHaveCount(projects.length);
     expect(await shown(figs, "data-f")).toEqual(projects);
@@ -1213,220 +1044,35 @@ test.describe("phone", () => {
       await expect(figs.nth(i).locator(".pn__id")).toBeVisible();
       await expect(figs.nth(i).locator(".pn__id")).toHaveText(id);
     }
-    // No key hints where there are no keys.
-    for (const hint of await page.locator(".win .lbl--bl").all())
-      await expect(hint).toBeHidden();
   });
 
-  // On a phone nothing hovers, so the readout rides the bottom of the screen
-  // and reads the post at the reading line (42% down) as the list scrolls.
-  test("the writing readout pins once the list is on screen, and follows the scroll", async ({
-    page,
-  }) => {
+  // With no readout beside them, each post says its own result: on the line
+  // under its title, beside its date, whole.
+  test("every post shows its result under its title", async ({ page }) => {
     await page.goto("/");
     await ready(page);
-    const panel = page.locator(".pn--writing");
     const rows = page.locator(".wr [data-post]");
-    // At the top of the page the list is below the fold. Read once.
-    expect(await panel.getAttribute("class")).not.toMatch(/is-pin/);
-
-    const look = () =>
-      page.evaluate(() => {
-        const list = [
-          ...document.querySelectorAll<HTMLElement>(".wr [data-post]"),
-        ];
-        const line = window.innerHeight * 0.42;
-        const pv = document.querySelector<HTMLElement>(".pv")!;
-        const sel = list.findIndex((r) => r.classList.contains("is-sel"));
+    await expect(rows).toHaveCount(posts.length);
+    const wrong: string[] = [];
+    for (const [i, row] of (await rows.all()).entries()) {
+      await expect(row.locator(".wr__stat")).toBeVisible();
+      if ((await result(row)) !== resultOf(posts[i].stat))
+        wrong.push(`${posts[i].slug} says ${await result(row)}`);
+      const where = await row.evaluate(async (el) => {
+        await document.fonts.ready;
+        const box = (sel: string) =>
+          el.querySelector(sel)!.getBoundingClientRect();
+        const stat = box(".wr__stat");
         return {
-          sel,
-          // The last row whose top has passed the line; the first until one
-          // has.
-          want: Math.max(
-            0,
-            list.findLastIndex((r) => r.getBoundingClientRect().top <= line),
-          ),
-          slug: document.querySelector("[data-pv-slug]")!.textContent!.trim(),
-          selSlug: list[sel]?.dataset.slug,
-          offBottom: Math.round(
-            window.innerHeight - pv.getBoundingClientRect().bottom,
-          ),
+          under: stat.top >= box(".wr__title").bottom - 0.5,
+          inside: stat.right <= el.getBoundingClientRect().right + 0.5,
+          whole: el.querySelector(".wr__stat")!.scrollWidth <= stat.width + 0.5,
         };
       });
-    const follows = async (from: number) => {
-      await expect
-        .poll(async () => {
-          const s = await look();
-          return s.sel === s.want && s.slug === s.selSlug && s.sel >= from;
-        })
-        .toBe(true);
-      return look();
-    };
-    const stat = page.locator("[data-pv-stat]");
-
-    // The first few rows on screen: the readout comes up from the bottom
-    // edge and stays there, over the list, still on the newest post.
-    await panel.evaluate((el) =>
-      window.scrollBy({
-        top: el.getBoundingClientRect().top - (window.innerHeight - 300),
-        behavior: "instant",
-      }),
-    );
-    await expect(panel).toHaveClass(/is-pin/);
-    await expect(panel).toHaveClass(/is-stuck/);
-    await expect.poll(async () => (await look()).offBottom).toBe(0);
-    expect((await follows(0)).sel).toBe(0);
-    await expect(page.locator("[data-pv-pos]")).toBeVisible();
-
-    // Into the list: the post at the reading line, its result and position.
-    await rows
-      .nth(2)
-      .evaluate((el) =>
-        el.scrollIntoView({ block: "start", behavior: "instant" }),
-      );
-    const early = await follows(2);
-    expect(await stat.textContent()).toBe(await result(rows.nth(early.sel)));
-    await expect(page.locator("[data-pv-pos]")).toHaveText(
-      `${early.sel + 1} of ${slugs.length}`,
-    );
-
-    // Further down, a later post.
-    const far = Math.min(early.sel + 2, slugs.length - 1);
-    await rows
-      .nth(far)
-      .evaluate((el) =>
-        el.scrollIntoView({ block: "start", behavior: "instant" }),
-      );
-    const later = await follows(far);
-    expect(later.sel).toBeGreaterThan(early.sel);
-    expect(await stat.textContent()).toBe(await result(rows.nth(later.sel)));
-
-    // Back at the top of the page, it lets go.
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await expect(panel).not.toHaveClass(/is-pin/);
-  });
-});
-
-// Where the readout rides the bottom of the screen, a post reached by
-// keyboard must not end up under it: the row scrolls clear, and the readout
-// restates that row, not the one the scroll left at the reading line. At a
-// phone's size, and at a laptop's zoomed to 200%. Motion is off so that a
-// scroll lands at once and each look is of the page at rest.
-test.describe("the pinned readout and the keyboard", () => {
-  test.use({ reducedMotion: "reduce" });
-
-  for (const size of [
-    { width: 390, height: 844 },
-    { width: 640, height: 450 },
-  ])
-    test(`${size.width}x${size.height}: a focused post is clear of the readout, and the readout is that post's`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(size);
-      await page.goto("/");
-      await ready(page);
-      const rows = page.locator(".wr [data-post]");
-      const list = await rows.evaluateAll((els) =>
-        els.map((el) => el.getAttribute("data-slug")),
-      );
-      // The row with the keyboard, once the page has had the frame in which
-      // it follows a scroll.
-      const look = () =>
-        page.evaluate(async () => {
-          await new Promise((done) =>
-            requestAnimationFrame(() => requestAnimationFrame(done)),
-          );
-          const at = document.activeElement as HTMLElement;
-          const row = at.getBoundingClientRect();
-          const pv = document.querySelector(".pv")!.getBoundingClientRect();
-          return {
-            focused: at.dataset.slug ?? null,
-            selected:
-              document.querySelector<HTMLElement>(".wr .is-sel")?.dataset
-                .slug ?? null,
-            readout: document
-              .querySelector("[data-pv-slug]")!
-              .textContent!.trim(),
-            // How far the row runs under the readout, and off the screen,
-            // in whole pixels.
-            under: Math.max(0, Math.round(row.bottom - pv.top)),
-            off: Math.max(
-              0,
-              Math.round(-row.top),
-              Math.round(row.bottom - window.innerHeight),
-            ),
-          };
-        });
-      const at = (slug: string | null) => ({
-        focused: slug,
-        selected: slug,
-        readout: slug,
-        under: 0,
-        off: 0,
-      });
-      let pinned = 0;
-      const step = async (key: string, i: number) => {
-        await page.keyboard.press(key);
-        expect(await look(), `${key} to row ${i + 1}`).toEqual(at(list[i]));
-        if (
-          await page
-            .locator(".pn--writing")
-            .evaluate((el) => el.classList.contains("is-stuck"))
-        )
-          pinned += 1;
-      };
-
-      // From the link before the list, Tab goes down it a row at a time.
-      await page.locator(".pn--writing a.lbl--tr").focus();
-      for (let i = 0; i < list.length; i++) await step("Tab", i);
-      for (let i = list.length - 2; i >= 0; i--) await step("Shift+Tab", i);
-      for (let i = 1; i < list.length; i++) await step("j", i);
-      for (let i = list.length - 2; i >= 0; i--) await step("k", i);
-      // The readout was riding over the list for some of that: the case
-      // this is here for.
-      expect(pinned).toBeGreaterThan(0);
-    });
-});
-
-// On a phone a tap leaves what it touched hovered, with no pointer over it
-// to read an hour: the "now" label steps aside for a mouse's reading and
-// must not for that. A test's tap does not leave the hover behind on every
-// system, so the hover is put there through the browser's debugger, which
-// styles the plot as a phone would after the tap.
-test.describe("a touch screen", () => {
-  test.use({ viewport: phone, hasTouch: true, isMobile: true });
-
-  test("a plot left hovered by a tap still shows the now label", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await ready(page);
-    const now = page.locator("[data-wx-here] b");
-    await expect(now).toBeVisible();
-    expect(
-      await page.evaluate(() => matchMedia("(hover: none)").matches),
-      "nothing hovers on this screen",
-    ).toBe(true);
-
-    const debug = await page.context().newCDPSession(page);
-    await debug.send("DOM.enable");
-    await debug.send("CSS.enable");
-    const { root } = await debug.send("DOM.getDocument");
-    const { nodeId } = await debug.send("DOM.querySelector", {
-      nodeId: root.nodeId,
-      selector: "[data-wx-plot]",
-    });
-    await debug.send("CSS.forcePseudoState", {
-      nodeId,
-      forcedPseudoClasses: ["hover"],
-    });
-    // The case this is here for: the plot is hovered.
-    expect(
-      await page
-        .locator("[data-wx-plot]")
-        .evaluate((el) => el.matches(":hover")),
-    ).toBe(true);
-    await expect(now).toBeVisible();
+      if (!where.under || !where.inside || !where.whole)
+        wrong.push(`${posts[i].slug}: ${JSON.stringify(where)}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

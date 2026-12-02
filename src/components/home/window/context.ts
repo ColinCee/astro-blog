@@ -19,8 +19,6 @@ export interface WindowCtx {
   };
   posts: {
     rows: HTMLAnchorElement[];
-    /** Marks the rows whose post the open project is tied to. */
-    mark(tied: (slug: string) => boolean): void;
   };
   /** The opening round, in which the focus visits each panel once. */
   boot: {

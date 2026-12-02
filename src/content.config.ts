@@ -35,11 +35,6 @@ const projects = defineCollection({
     caption: z.string(),
     // A second line under the figure, where it has one
     note: z.string().optional(),
-    // The posts that write the project up: what their slugs start with, or
-    // "*" for every post. Only ties that are plainly true (see Colin first).
-    posts: z.string().optional(),
-    // The id of the project this one runs on.
-    runsOn: z.string().optional(),
   }),
 });
 
@@ -49,15 +44,8 @@ const companies = defineCollection({
   schema: z.object({ order, name: z.string(), year: z.string() }),
 });
 
-// The home window's skills panel: each skill and the year I started using it.
-const skills = defineCollection({
-  loader: file("src/data/skills.json"),
-  schema: z.object({ since: z.number().int() }),
-});
-
 export const collections = {
   blog,
   projects,
   companies,
-  skills,
 };

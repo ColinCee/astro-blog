@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { snapshotStacks } from "./home.ts";
-import { fixWeather } from "./weather.ts";
 
 // Page speed budgets: each page type's bytes by type (KB), request count, LCP
 // (ms) and layout shift (CLS) on a slow phone connection, against the built site (run by
@@ -91,10 +90,6 @@ async function slow(page: Page) {
 
 // Fixed answers for the live calls, so the page is the same each run.
 async function fixLiveCalls(page: Page) {
-  // The homepage's live weather: the reading and the day's 24 hours, so the
-  // temperature line is drawn as it is for a visitor.
-  await fixWeather(page);
-
   // The home server's numbers come from the Worker (worker/index.ts), which
   // the preview server doesn't run: a production-sized answer instead.
   await page.route("**/homelab.json", (route) =>

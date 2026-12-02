@@ -111,13 +111,28 @@ chose: the projects inside the window, in the HTML. No other number changed.
 The total stays at 123 KB, so the page as a whole may not grow past where it
 was allowed before; scripts are 3.6 KB under their 12 KB.
 
+Dec 2026, the window as two lists beside one main panel, with fastfetch,
+skills and the weather gone and Shipped a chart under it. Same phone load:
+
+| | Before | After | Budget |
+|---|---|---|---|
+| HTML (CSS inline) | 22.8 KB | 22.0 KB | 26 KB |
+| Scripts | 8.4 KB | 6.4 KB | 12 KB |
+| Total | 117.1 KB | 114.1 KB | 123 KB |
+| Requests | 13 | 12 | 17 |
+| LCP | 424 ms | 416 ms | 550 ms |
+| Layout shift | 0.037 | 0.035 | 0.1 |
+
+The window got shorter on a phone, so its figures start just below the
+first screen; the lower half's script now loads at a quarter screen away,
+not half, or the phone's first load would ask for it. No budget changed.
+
 What keeps the first load light:
 
 - The lower half's script (`window/projects.ts`, 4.1 KB gzipped, with the
-  Anki deck in it) is fetched when the picker or a figure comes within half a
-  screen, or takes the keyboard. On a desktop that is at once. On a phone it
-  waits for the reader to scroll (about 320 px on a 390 by 844 screen with
-  nine posts, and further with each post added), so the phone's first load
+  Anki deck in it) is fetched when the projects list or a figure comes within
+  a quarter of a screen, or takes the keyboard. On a desktop that is at once.
+  On a phone it waits for the reader to scroll, so the phone's first load
   does not ask for it, nor for `/homelab.json`, which that script fetches.
 - The radar (`window/radar.ts`, 3.5 KB gzipped) is fetched from there the
   first time the flight-tracker panel is within half a screen: when it is

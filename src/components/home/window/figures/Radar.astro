@@ -1,9 +1,8 @@
 ---
 // flight-tracker's figure: a simulated radar around Heathrow on a canvas
 // (window/radar.ts draws it, and loads only when this panel is near), and
-// the two real counts from the home server. Beside the picker the scope
-// fills the panel and the counts are in the picker's readout; stacked, the
-// scope sits over the counts.
+// the two real counts from the home server, under the scope, with the note
+// that the radar is simulated.
 //
 // The canvas is only shown where the script runs: without it there is
 // nothing to draw, and the counts and the link are the panel.
@@ -114,16 +113,13 @@ const { note } = Astro.props;
       min-height: 1lh;
     }
   }
-  /* Beside the picker the scope is the whole panel and the border its bezel. */
+  /* As the main panel the scope takes the height the counts leave; from
+     nothing, so the canvas's own drawn height never adds to the window's. */
   @media (min-width: 60rem) {
     :global(.win__app[data-live]) .rd__scope {
-      position: absolute;
-      inset: 0;
-      height: 100%;
-      border-radius: calc(var(--r-ctl) - 1px);
-    }
-    :global(.win__app[data-live]) :is(.rd__cnt, .rd__note) {
-      display: none;
+      flex: 1 1 0;
+      height: auto;
+      min-height: 14rem;
     }
   }
 </style>

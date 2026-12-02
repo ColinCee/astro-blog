@@ -3,7 +3,6 @@ import * as entry from "../worker/index.ts";
 import worker, { type Env, edgeCity, parse } from "../worker/index.ts";
 import { MAX_BYTES } from "../worker/stacks.ts";
 import { hide, projects, snapshotStacks } from "./home.ts";
-import { fixWeather } from "./weather.ts";
 
 // The home server's numbers (worker/index.ts) in the home window's home-lab
 // and flight-tracker projects. The dev server has no Worker, so each test
@@ -27,23 +26,27 @@ test.beforeEach(() => {
 
 // Opens a project from the picker and gives back its figure's panel. The
 // picker's script loads after the page, and names the figure panels when it
-// has: a click before that would do nothing.
+// has: a key before that would do nothing. By the keyboard, since a mouse
+// click on a row follows the project's link.
 const open = async (page: Page, name: string) => {
   await expect(page.locator('.pn--fig[data-pn="fig"]')).toHaveCount(
     projects.length,
   );
-  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).focus();
   const fig = page.locator(".pn--fig.is-open");
   await expect(fig).toHaveAttribute("data-f", name);
   return fig;
 };
-// The picker's readout for the open project.
-const readout = (page: Page) => page.locator(".rv [data-rv]:not([hidden])");
+// The flight tracker's two counts and their age, as its figure holds them.
+const flight = (page: Page) =>
+  page.locator('.pn--fig[data-f="flight-tracker"]');
+const counts = (page: Page) => flight(page).locator(".rd__cnt dd");
+const countsAge = (page: Page) =>
+  flight(page).locator(".rd__note [data-stats-age]");
 
 test.describe("the picker", () => {
   // Wide enough for the picker: under 60rem the projects are a stack.
   test.use({ viewport: { width: 1440, height: 900 } });
-  test.beforeEach(({ page }) => fixWeather(page));
 
   test("the figures show the server's numbers, and the lab says all up", async ({
     page,
@@ -57,10 +60,8 @@ test.describe("the picker", () => {
     await expect(lab.locator("[data-lab]")).toHaveAttribute("data-up", "");
     await expect(lab.locator(".lab__now")).toHaveText("tracking 237 now");
     await open(page, "flight-tracker");
-    await expect(readout(page).locator(".rv__note")).toContainText(
-      "live, 2 min ago",
-    );
-    await expect(readout(page).locator(".rv__v")).toHaveText(["237", "107"]);
+    await expect(countsAge(page)).toHaveText("live, 2 min ago");
+    await expect(counts(page)).toHaveText(["237", "107"]);
   });
 
   test("old numbers say when they were seen, and nothing claims to be up", async ({
@@ -76,9 +77,7 @@ test.describe("the picker", () => {
     // The numbers themselves are still the last ones seen.
     await expect(lab.locator(".lab__now")).toHaveText("tracking 237 now");
     await open(page, "flight-tracker");
-    await expect(readout(page).locator(".rv__note")).toContainText(
-      "last seen 3 h ago",
-    );
+    await expect(countsAge(page)).toHaveText("last seen 3 h ago");
   });
 
   test("without the server, the dashes stay and the labels say offline", async ({
@@ -90,8 +89,8 @@ test.describe("the picker", () => {
     await expect(lab.locator("[data-lab]")).not.toHaveAttribute("data-up");
     await expect(lab.locator(".lab__now")).toHaveText("tracking – now");
     await open(page, "flight-tracker");
-    await expect(readout(page).locator(".rv__note")).toContainText("offline");
-    await expect(readout(page).locator(".rv__v")).toHaveText(["–", "–"]);
+    await expect(countsAge(page)).toHaveText("offline");
+    await expect(counts(page)).toHaveText(["–", "–"]);
   });
 
   test("a number the server left out goes back to a dash", async ({ page }) => {
@@ -100,7 +99,7 @@ test.describe("the picker", () => {
     );
     await page.goto("/");
     await open(page, "flight-tracker");
-    await expect(readout(page).locator(".rv__v")).toHaveText(["237", "–"]);
+    await expect(counts(page)).toHaveText(["237", "–"]);
   });
 
   // The server gathers its numbers every five minutes, and an open tab asks
@@ -119,10 +118,10 @@ test.describe("the picker", () => {
     });
     await page.goto("/");
     await open(page, "flight-tracker");
-    await expect(readout(page).locator(".rv__v")).toHaveText(["237", "107"]);
+    await expect(counts(page)).toHaveText(["237", "107"]);
     expect(asked).toBe(1);
     await page.clock.fastForward("05:01");
-    await expect(readout(page).locator(".rv__v")).toHaveText(["300", "96"]);
+    await expect(counts(page)).toHaveText(["300", "96"]);
     expect(asked).toBe(2);
   });
 
@@ -184,8 +183,8 @@ test.describe("the picker", () => {
       await expect(lab.locator("[data-lab]")).not.toHaveAttribute("data-up");
       await expect(lab.locator(".lab__now")).toHaveText("tracking – now");
       await open(page, "flight-tracker");
-      await expect(readout(page).locator(".rv__note")).toContainText("offline");
-      await expect(readout(page).locator(".rv__v")).toHaveText(["–", "–"]);
+      await expect(countsAge(page)).toHaveText("offline");
+      await expect(counts(page)).toHaveText(["–", "–"]);
       expect(
         await page.locator(".win").evaluate((win) => win.textContent),
       ).not.toContain("NaN");
@@ -225,7 +224,6 @@ test.describe("the picker", () => {
 // draws the server's list over them when it comes.
 test.describe("the stacks and the edge", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  test.beforeEach(({ page }) => fixWeather(page));
 
   const rows = (lab: Locator) => lab.locator(".lab__host__kv > div");
   // Each row as its stack's name and the words on its chips.
@@ -281,11 +279,6 @@ test.describe("the stacks and the edge", () => {
     await expect(page.locator('[data-pick="home-lab"] .pk__sub')).toHaveText(
       "one mini-PC, two stacks",
     );
-    await expect(readout(page).locator(".rv__v").first()).toHaveText("2stacks");
-    // The stacked panel's line says it too.
-    await expect(
-      page.locator('.pn--fig[data-f="home-lab"] [data-stacks-words]'),
-    ).toHaveText("two stacks");
   });
 
   test("one stack is said as one", async ({ page }) => {
@@ -302,7 +295,6 @@ test.describe("the stacks and the edge", () => {
     await expect(page.locator('[data-pick="home-lab"] .pk__sub')).toHaveText(
       "one mini-PC, one stack",
     );
-    await expect(readout(page).locator(".rv__v").first()).toHaveText("1stack");
   });
 
   // The Worker checks the list; the page checks it again, so a list that
@@ -378,7 +370,6 @@ for (const vp of [
     page,
   }) => {
     await page.setViewportSize(vp);
-    await fixWeather(page);
     await page.route("**/homelab.json", (r) => r.fulfill({ json: stats }));
     await page.goto("/");
     const panel = page.locator('.pn--fig[data-f="flight-tracker"]');

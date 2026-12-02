@@ -11,10 +11,7 @@ const companies = (await getCollection("companies"))
 ---
 
 <section class="strip" aria-label="Companies I have worked at" data-reveal>
-  <div class="strip__head">
-    <h2 class="strip__label">Worked at</h2>
-    <span class="strip__span">{companies[0]?.year} → now</span>
-  </div>
+  <h2 class="strip__label">Worked at</h2>
   <div class="strip__view" aria-hidden="true">
     <div class="strip__track">
       {[...companies, ...companies, ...companies].map((c, n) => (
@@ -55,23 +52,13 @@ const companies = (await getCollection("companies"))
     align-items: center;
     gap: 1rem 1.5rem;
   }
-  .strip__head {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
   .strip__label {
+    grid-column: 1 / -1;
     font-family: var(--head);
     font-size: var(--text-base);
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--ink);
-  }
-  .strip__span {
-    font-family: var(--mono);
-    font-size: var(--text-md);
-    color: var(--dim);
   }
   .strip__view {
     min-width: 0;

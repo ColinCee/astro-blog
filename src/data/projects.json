@@ -5,8 +5,7 @@
     "repo": "github.com/ColinCee/GVGAI-Dissertation",
     "href": "https://github.com/ColinCee/GVGAI-Dissertation",
     "desc": "game AI, 2018 and 2026",
-    "caption": "reward over time, sketched",
-    "posts": "dissertation-revival-"
+    "caption": "reward over time, sketched"
   },
   {
     "id": "flight-tracker",
@@ -15,8 +14,7 @@
     "href": "https://flight-tracker-at-home.pages.dev",
     "desc": "London airspace, live",
     "caption": "london airspace",
-    "note": "radar simulated here",
-    "runsOn": "home-lab"
+    "note": "radar simulated here"
   },
   {
     "id": "home-lab",
@@ -40,7 +38,6 @@
     "repo": "github.com/ColinCee/astro-blog",
     "href": "https://github.com/ColinCee/astro-blog",
     "desc": "this site",
-    "caption": "how this page reached you",
-    "posts": "*"
+    "caption": "how this page reached you"
   }
 ]

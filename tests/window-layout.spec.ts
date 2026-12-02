@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { longestCity, projects, snapshotStacks } from "./home.ts";
-import { fixWeather } from "./weather.ts";
 
 // The home window holds still, and its text keeps inside its lines: what
 // must not move when the open project changes or the home server answers,
@@ -11,7 +10,6 @@ import { fixWeather } from "./weather.ts";
 // Motion off: every figure is drawn from the start, so what is measured is
 // the page at rest.
 test.use({ reducedMotion: "reduce" });
-test.beforeEach(({ page }) => fixWeather(page));
 
 // The home server's answer. The dev server has no Worker, so each test
 // answers /homelab.json itself: with these numbers, or as a server that is
@@ -52,14 +50,15 @@ const answered = (page: Page) =>
     /^(live|last seen|offline)/,
   );
 
-// Beside the picker one project is open at a time, in a place the five
-// share. Opening another must change what is in that place and nothing
-// around it: a list whose rows shift under the pointer picks the wrong
-// project, and a window that changes height moves the page below it.
+// Beside the lists one thing is in the main panel at a time: the selected
+// post's readout or the open project's figure. Changing it must change what
+// is in that place and nothing around it: a list whose rows shift under the
+// pointer picks the wrong row, and a window that changes height moves the
+// page below it.
 test.describe("beside the picker", () => {
   for (const width of [960, 1100, 1280, 1440])
     for (const live of [true, false])
-      test(`${width}, home lab ${live ? "answering" : "missing"}: the list and the window keep their size whichever project is open`, async ({
+      test(`${width}, home lab ${live ? "answering" : "missing"}: the lists and the window keep their size whatever the main panel shows`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height: 900 });
@@ -68,47 +67,56 @@ test.describe("beside the picker", () => {
         await pickerReady(page);
         await answered(page);
 
-        const sizes: Record<string, number>[] = [];
+        const measure = () =>
+          page.locator(".win").evaluate(async (win) => {
+            await document.fonts.ready;
+            const top = win.getBoundingClientRect().top;
+            const main = [
+              ...win.querySelectorAll<HTMLElement>(".pn--pv, .pn--fig"),
+            ].filter((el) => el.offsetParent);
+            const out: Record<string, number> = {
+              "the window's height": win.getBoundingClientRect().height,
+              "main panels": main.length,
+              "the main panel's height": main[0].getBoundingClientRect().height,
+            };
+            win.querySelectorAll(".wr__row, .pk__row").forEach((row, i) => {
+              out[`row ${i + 1}'s top`] = row.getBoundingClientRect().top - top;
+            });
+            return out;
+          });
+        const sizes: [string, Record<string, number>][] = [];
         for (const id of projects) {
           await page.locator(`[role="tab"][data-pick="${id}"]`).focus();
           await expect(page.locator(".pn--fig.is-open")).toHaveAttribute(
             "data-f",
             id,
           );
-          sizes.push(
-            await page.locator(".win").evaluate(async (win) => {
-              await document.fonts.ready;
-              const top = win.getBoundingClientRect().top;
-              const box = (sel: string) =>
-                win.querySelector(sel)!.getBoundingClientRect();
-              const out: Record<string, number> = {
-                "the window's height": win.getBoundingClientRect().height,
-                "the readout's height": box(".rv").height,
-                "the figure's height": box(".pn--fig.is-open").height,
-              };
-              win.querySelectorAll(".pk__row").forEach((row, i) => {
-                out[`row ${i + 1}'s top`] =
-                  row.getBoundingClientRect().top - top;
-              });
-              return out;
-            }),
-          );
+          sizes.push([id, await measure()]);
+        }
+        const rows = page.locator(".wr [data-post]");
+        for (const [i, row] of (await rows.all()).entries()) {
+          await row.hover();
+          await expect(page.locator(".pn--pv")).toBeVisible();
+          await expect(page.locator(`[data-pv="${i}"]`)).toBeVisible();
+          sizes.push([`post ${i + 1}`, await measure()]);
         }
         // Each against the first project's, by name, so a failure says what
         // moved and for which.
+        const [, first] = sizes[0];
         const moved: string[] = [];
-        sizes.forEach((size, i) => {
+        for (const [who, size] of sizes)
           for (const [what, px] of Object.entries(size)) {
-            const by = px - sizes[0][what];
+            const by = px - first[what];
             if (Math.abs(by) > 0.5)
-              moved.push(`${projects[i]}: ${what} by ${by.toFixed(1)}px`);
+              moved.push(`${who}: ${what} by ${by.toFixed(1)}px`);
           }
-        });
-        expect(Object.keys(sizes[0]).length).toBe(3 + projects.length);
+        expect(first["main panels"]).toBe(1);
+        expect(Object.keys(first).length).toBe(
+          3 + (await rows.count()) + projects.length,
+        );
         expect(moved).toEqual([]);
       });
 });
-
 // The home lab's rows are drawn again from the server's list when it lands,
 // and the colincheung.dev figure's city is filled in: with the same stacks as
 // the build's and the longest city there is, nothing in the window moves.

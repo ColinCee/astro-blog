@@ -1,28 +1,30 @@
 // What the home window's panels show, read at build time from the same
 // collections the rest of the site reads. Nothing is listed here by hand: a
-// new post, skill, company or project shows in the window with no other file
-// changed.
+// new post or project shows in the window with no other file changed.
 import { getCollection } from "astro:content";
 import { isStacks, type Stack } from "../../../../worker/stacks";
-import { readMinutes } from "../../../content/read-minutes";
 import snapshot from "../../../data/homelab-stacks.snapshot.json";
-
-export const thisYear = new Date().getFullYear();
+import { barsOf, hookOf } from "./readout";
 
 export interface HomePost {
   /** The post's id, which is also its file name and the end of its URL. */
   slug: string;
   href: string;
   title: string;
-  /** "10 Nov": the year is said once, on the rule where it changes. */
+  /** "10 Nov"; the year is said aloud only. */
   date: string;
   year: number;
-  minutes: number;
   /** The old value of a result that changed ("428 s" of "428 s → 23 s"). */
   before?: string;
   /** The result itself; empty when the post has none. */
   after: string;
   label: string;
+  /** The post's opening, as plain text: its first paragraph that reads on
+   * its own, without the sentences that point at a figure. */
+  hook: string;
+  /** The old and new values as shares of the larger, when both are amounts
+   * of one kind ("428 s → 23 s" is [1, 0.05]); for the pair of bars. */
+  bars?: [number, number];
 }
 
 let posts: Promise<HomePost[]> | undefined;
@@ -47,33 +49,15 @@ export function homePosts(): Promise<HomePost[]> {
           // would be the one four-letter month in the column.
           date: `${at.getDate()} ${at.toLocaleDateString("en-US", { month: "short" })}`,
           year: at.getFullYear(),
-          minutes: readMinutes(post.body),
           before: after ? before : undefined,
           after: after ?? before,
           label: post.data.statLabel ?? "",
+          bars: after ? barsOf(before, after) : undefined,
+          hook: hookOf(post.body),
         };
       }),
   );
   return posts;
-}
-
-// Each skill with its years of use, the longest first.
-export async function homeSkills() {
-  return (await getCollection("skills"))
-    .map((s) => ({
-      id: s.id,
-      since: s.data.since,
-      years: thisYear - s.data.since,
-    }))
-    .sort((a, b) => b.years - a.years);
-}
-
-// The year of the first job.
-export async function workSince(): Promise<number> {
-  const years = (await getCollection("companies")).map((c) =>
-    Number(c.data.year),
-  );
-  return Math.min(...years);
 }
 
 export interface HomeProject {
@@ -85,71 +69,28 @@ export interface HomeProject {
   caption: string;
   /** A second line under a figure, where the data has one. */
   note?: string;
-  /** The tie to its posts as the data has it: a slug prefix, "*" or nothing. */
-  posts?: string;
-  /** The id of the project it runs on, where the data names one. */
-  runsOn?: string;
-  /** The posts that tie picks out, newest first. */
-  tied: HomePost[];
-  /** The other projects this one runs on, or that run on it. */
-  related: string[];
 }
 
-// The side projects in the picker's order, each with what else in the window
-// belongs to it. Every tie is read from src/data/projects.json (`posts`,
-// `runsOn`): none is written into a component. A tie that leads nowhere
-// stops the build: the page would print it as written ("runs on hom-lab")
-// or leave a readout cell empty, with nothing to say why.
+// The side projects in the picker's order, from src/data/projects.json.
 export async function homeProjects(): Promise<HomeProject[]> {
   const all = (await getCollection("projects")).sort(
     (a, b) => a.data.order - b.data.order,
   );
-  const written = await homePosts();
-  for (const { id, data } of all) {
-    const { posts: tie, runsOn } = data;
-    // "{stacks}" is the one count a line can say (Desc.astro); any other
-    // brace would be printed as written.
+  // "{stacks}" is the one count a line can say (Desc.astro); any other
+  // brace would be printed as written.
+  for (const { id, data } of all)
     if (/[{}]/.test(data.desc.replace("{stacks}", "")))
       throw new Error(
         `src/data/projects.json: "${id}" has desc "${data.desc}". The only count it can say is "{stacks}", the home lab's stacks in words.`,
       );
-    if (
-      runsOn !== undefined &&
-      (runsOn === id || !all.some((o) => o.id === runsOn))
-    )
-      throw new Error(
-        `src/data/projects.json: "${id}" has runsOn "${runsOn}", which is not another project's id (the ids are ${all.map((o) => o.id).join(", ")}).`,
-      );
-    if (
-      tie !== undefined &&
-      tie !== "*" &&
-      !(tie && written.some((p) => p.slug.startsWith(tie)))
-    )
-      throw new Error(
-        `src/data/projects.json: "${id}" has posts "${tie}", which picks out no post. Use what the file names of its posts in src/content/blog start with, "*" for every post, or leave posts out.`,
-      );
-  }
-  return all.map(({ id, data }) => {
-    const { posts: tie, runsOn } = data;
-    return {
-      id,
-      repo: data.repo,
-      href: data.href,
-      desc: data.desc,
-      caption: data.caption,
-      note: data.note,
-      posts: tie,
-      runsOn,
-      tied: tie
-        ? written.filter((p) => tie === "*" || p.slug.startsWith(tie))
-        : [],
-      // Read both ways: what it runs on, and what runs on it.
-      related: [
-        ...(runsOn ? [runsOn] : []),
-        ...all.filter((o) => o.data.runsOn === id).map((o) => o.id),
-      ],
-    };
-  });
+  return all.map(({ id, data }) => ({
+    id,
+    repo: data.repo,
+    href: data.href,
+    desc: data.desc,
+    caption: data.caption,
+    note: data.note,
+  }));
 }
 
 // The home lab's Compose stacks, as the page shows them until the home

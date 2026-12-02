@@ -7,10 +7,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { dayQuery, lastFullMonths, pad } from "./months.ts";
 
-const OUT = new URL(
-  "../src/components/home/window/shipped.json",
-  import.meta.url,
-);
+const OUT = new URL("../src/components/home/shipped.json", import.meta.url);
 
 function countMonth(year: number, month: number, days: number) {
   const out = execFileSync(
