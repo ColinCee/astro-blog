@@ -316,8 +316,8 @@ test.describe("layout", () => {
         return { found, count: boxes.length };
       });
       expect(clash.found).toEqual([]);
-      // Six panels with the picker (60rem and wider), nine stacked.
-      expect(clash.count).toBe(width >= 960 ? 6 : 4 + projects.length);
+      // Eight panels with the picker (60rem and wider), eleven stacked.
+      expect(clash.count).toBe(width >= 960 ? 8 : 6 + projects.length);
     });
 });
 

@@ -285,6 +285,11 @@ themes.
    alone. It moves between panels; it never multiplies. While a row holds the
    keyboard it also shows a 1px accent outline. No result, figure or control
    inside the window takes the accent, so adding a panel never adds one.
+   One exception, decided: the shipped panel's month whose days the by-day
+   panel shows is `--accent-solid`, its count `--accent`, at rest and while
+   hovered, though the month is a control ("the highlighted bar should be
+   purple whenever you hover over it. So that it's clear that you've selected
+   that bar for viewing", Dec 2026). The row sits below the first screen.
 
 Chrome never takes it: prompts, carets, window dots, the nav, separators (the
 worked-at slashes keep a 40% hint, `--accent-line`). Never a surface, a large

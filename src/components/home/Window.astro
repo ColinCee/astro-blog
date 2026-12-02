@@ -12,6 +12,7 @@
 import Fetch from "./window/Fetch.astro";
 import Figures from "./window/Figures.astro";
 import Picker from "./window/Picker.astro";
+import Shipped from "./window/Shipped.astro";
 import Skills from "./window/Skills.astro";
 import Weather from "./window/Weather.astro";
 import Writing from "./window/Writing.astro";
@@ -80,6 +81,7 @@ import Writing from "./window/Writing.astro";
     <Skills />
     <Weather />
     <Writing />
+    <Shipped />
     <Picker />
     <Figures />
   </div>
@@ -136,9 +138,9 @@ import Writing from "./window/Writing.astro";
   .win__app {
     display: grid;
     grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto auto;
     /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
-    grid-template-areas: "who writing" "skills writing" "wx writing" "pick fig";
+    grid-template-areas: "who writing" "skills writing" "wx writing" "ships days" "pick fig";
     gap: 0.75rem 0.5rem;
     padding: 1rem 0.6rem 0.95rem;
     font-family: var(--mono);
@@ -157,7 +159,7 @@ import Writing from "./window/Writing.astro";
         minmax(0, 0.465fr);
       grid-template-rows: auto;
       /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
-      grid-template-areas: "who who wx" "skills skills skills" "writing writing writing" "pick fig fig";
+      grid-template-areas: "who who wx" "skills skills skills" "writing writing writing" "ships days days" "pick fig fig";
     }
   }
   /* Under 60rem there is no picker: the projects follow writing as panels in
@@ -166,7 +168,7 @@ import Writing from "./window/Writing.astro";
     .win__app {
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
       /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
-      grid-template-areas: "who wx" "skills skills" "writing writing";
+      grid-template-areas: "who wx" "skills skills" "writing writing" "ships days";
     }
   }
   @media (max-width: 45.99rem) {
@@ -176,7 +178,7 @@ import Writing from "./window/Writing.astro";
     .win__app {
       grid-template-columns: minmax(0, 1fr);
       /* biome-ignore lint/correctness/noInvalidGridAreas: one cell per row; Biome misreads strings in .astro styles */
-      grid-template-areas: "who" "skills" "wx" "writing";
+      grid-template-areas: "who" "skills" "wx" "writing" "ships" "days";
       padding-inline: 0.5rem;
     }
   }
