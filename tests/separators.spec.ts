@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 
 // No dot between items, in any text or drawn content: a gap, a column or a
 // line separates them (DESIGN.md, Don'ts). The tab's title is the one
-// exception. The home window's live readouts (status, weather, the selected
-// post) are held to their exact words by home-window and homelab specs.
+// exception. The home window's live readouts (the home server's status, the
+// selected post) are held to their exact words by home-window and homelab specs.
 const posts = readdirSync("src/content/blog")
   .filter((f) => /\.mdx?$/.test(f))
   .map((f) => `/blog/${f.replace(/\.mdx?$/, "")}/`);

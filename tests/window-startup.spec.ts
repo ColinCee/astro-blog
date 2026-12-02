@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { projects } from "./home.ts";
-import { fixWeather } from "./weather.ts";
 
 // The home window when its scripts are late, missing or broken. An inline
 // script sets the starting state before the first paint (the picker's
@@ -80,15 +79,23 @@ const hold = (page: Page, file: RegExp) => {
   };
 };
 
-// The picker's layout: the list, and one figure beside it.
+// The picker's layout: the lists, and one main panel beside them, the
+// selected post's readout or the open project's figure.
 const isPicker = async (page: Page) => {
   await expect(app(page)).toHaveAttribute("data-live", "");
   await expect(page.locator(".pn--pick")).toBeVisible();
-  expect(await shown(page.locator(".pn--fig"), "data-f")).toHaveLength(1);
+  const figs = await shown(page.locator(".pn--fig"), "data-f");
+  const readouts = await shown(page.locator(".pn--pv"), "data-pn");
+  expect(figs.length + readouts.length, "main panels").toBe(1);
 };
 // What the page is without the lower half's code: no picker, the five
-// projects one under another, each a panel of its own and each drawn.
+// projects one under another, each a panel of its own and each drawn, and
+// from 60rem the newest post's readout beside the posts.
 const isDrawnStack = async (page: Page) => {
+  if (page.viewportSize()!.width >= 960) {
+    await expect(page.locator(".pn--pv")).toBeVisible();
+    expect(await shown(page.locator(".pv__post"), "data-pv")).toEqual(["0"]);
+  } else await expect(page.locator(".pn--pv")).toBeHidden();
   await expect(app(page)).not.toHaveAttribute("data-live");
   await expect(app(page)).not.toHaveClass(/is-boot|is-armed/);
   await expect(page.locator(".pn--pick")).toBeHidden();
@@ -110,8 +117,6 @@ const isDrawnStack = async (page: Page) => {
     .all())
     await expect(part).toHaveCSS("opacity", "1");
 };
-
-test.beforeEach(({ page }) => fixWeather(page));
 
 test.describe("the entry module", () => {
   test.use({ viewport: laptop });
@@ -161,7 +166,7 @@ test.describe("the entry module", () => {
     );
     await expect(app(page)).not.toHaveClass(/is-boot|is-armed/);
     await isPicker(page);
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
+    await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
     expect(await dim(page)).toBe(0);
 
     // The scope runs while its project is open and rests when it is not,
@@ -169,7 +174,7 @@ test.describe("the entry module", () => {
     // so the clock runs again from here.
     await page.clock.resume();
     const open = async (id: string) => {
-      await page.locator(`[role="tab"][data-pick="${id}"]`).click();
+      await page.locator(`[role="tab"][data-pick="${id}"]`).focus();
       await expect(page.locator(".pn--fig.is-open")).toHaveAttribute(
         "data-f",
         id,
@@ -210,8 +215,7 @@ test.describe("the entry module", () => {
     // And no wait ran out to get there: the page's clock has not moved.
     expect(await page.evaluate(() => Date.now())).toBe(stopped);
     await expect(app(page)).not.toHaveAttribute("data-ready");
-    await expect(page.locator(".wx__nojs")).toBeVisible();
-    for (const ctl of await page.locator(".pn__ctl, .win .lbl--bl").all())
+    for (const ctl of await page.locator(".pn__ctl, .win__keys").all())
       await expect(ctl).toBeHidden();
   });
 
@@ -233,12 +237,11 @@ test.describe("the entry module", () => {
 
     await page.clock.fastForward(200);
     await isDrawnStack(page);
-    await expect(page.locator(".wx__nojs")).toBeVisible();
 
+    // The top half starts, and the focus rests on the posts.
     entry.arrive();
     await expect(app(page)).toHaveAttribute("data-ready", "");
-    await expect(page.locator("[data-wx-note]")).toHaveText("live");
-    await expect(page.locator(".wx__nojs")).toBeHidden();
+    await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
     await isDrawnStack(page);
   });
 
@@ -261,8 +264,6 @@ test.describe("the entry module", () => {
     await isDrawnStack(page);
     expect(await page.evaluate(() => Date.now())).toBe(stopped);
     await expect(app(page)).not.toHaveAttribute("data-ready");
-    await expect(page.locator(".wx__nojs")).toBeVisible();
-    await expect(page.locator("[data-wx-note]")).toHaveText("");
     // The module did throw, and the error was passed on to the console,
     // not swallowed by the tidying up.
     expect(

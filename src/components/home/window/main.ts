@@ -1,11 +1,10 @@
 // The home window's scripts, started once from Window.astro. The top half
-// (the focus, the writing list, the weather, the opening round) loads with
-// the page; the lower half is fetched when it is near.
+// (the focus, the writing list, the opening round) loads with the page; the
+// lower half is fetched when it is near.
 import { onceSeen, still } from "../../../motion/in-view";
 import { makeBoot } from "./boot";
 import type { WindowCtx } from "./context";
 import { makeFocus } from "./focus";
-import { initWeather } from "./weather";
 import { makeWriting } from "./writing";
 
 // How long the lower half's code may take to arrive before the projects are
@@ -18,13 +17,12 @@ function start(win: HTMLElement, app: HTMLElement) {
   const writing = makeWriting(win, app);
   const ctx: WindowCtx = { win, app, still, focus, posts: writing.posts, boot };
 
-  // Where the focus is and what the phone's readout shows both follow the
-  // scroll: looked at once a frame, however often the events come.
+  // On a phone the focus follows the scroll: looked at once a frame,
+  // however often the events come.
   let queued = false;
   const look = () => {
     queued = false;
     focus.track();
-    writing.track();
   };
   const ask = () => {
     if (queued) return;
@@ -36,23 +34,10 @@ function start(win: HTMLElement, app: HTMLElement) {
   boot.onEnd(look);
   look();
 
-  // skills: hovering a row says in the border when that skill began.
-  const note = app.querySelector<HTMLElement>("[data-sk-note]");
-  if (note) {
-    const rest = note.textContent;
-    for (const row of app.querySelectorAll<HTMLElement>("[data-note]")) {
-      row.addEventListener("pointerenter", () => {
-        note.textContent = row.dataset.note ?? rest;
-      });
-      row.addEventListener("pointerleave", () => {
-        note.textContent = rest;
-      });
-    }
-  }
-
-  // The lower half's code loads when the picker or a figure comes within
-  // half a screen, or takes the keyboard: at once on a desktop, not until
-  // most of the writing list has gone by on a phone. If it cannot load, or
+  // The lower half's code loads when the projects list or a figure comes
+  // within a quarter screen, or takes the keyboard: at once on a desktop,
+  // not until the reader scrolls on a phone, whose first screen ends just
+  // short of the figures. If it cannot load, or
   // has not within LOWER_WAIT, the projects fall back to what the page is
   // without it: every figure drawn, one under another, and no picker with
   // nothing behind it. That is then how they stay: code that turns up after
@@ -82,7 +67,7 @@ function start(win: HTMLElement, app: HTMLElement) {
         leave();
       });
   };
-  onceSeen(lower, load, { rootMargin: "50% 0px" });
+  onceSeen(lower, load, { rootMargin: "25% 0px" });
   for (const el of lower) el.addEventListener("focusin", load, { once: true });
 
   // A page the browser is preparing ahead of a click (the speculation rules
@@ -91,10 +76,6 @@ function start(win: HTMLElement, app: HTMLElement) {
   if (hidden.prerendering)
     document.addEventListener("prerenderingchange", boot.start, { once: true });
   else boot.start();
-
-  // Last, so the Glasgow panel fills only where everything above started: if
-  // it did not, the panel keeps its dashes and its own word for why.
-  initWeather(app, boot);
 }
 
 const win = document.querySelector<HTMLElement>(".win");

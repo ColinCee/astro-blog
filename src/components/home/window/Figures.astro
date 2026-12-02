@@ -5,14 +5,14 @@
 // goes by its id; everything said around it is src/data/projects.json.
 //
 // They are one set of panels with two layouts. As written they are a stack:
-// one under another across the window, each named by its project, which is
-// what a phone gets, and any screen without the script. Where the script
-// runs and the window is 60rem or wider (`.win__app[data-live]`), they share
-// one place in the grid beside the picker and only the open one (is-open)
-// shows, titled by what it draws. The script moves is-open; the layout is
-// all here, so nothing jumps when it arrives.
+// one under another across the window, each named by its project and what
+// it draws, which is what a phone gets, and any screen without the script.
+// Where the script runs and the window is 60rem or wider
+// (`.win__app[data-live]`), they are the main panel beside the lists, and
+// only the open one (is-open) shows, titled as the main panel; the picker
+// already names it. The script moves is-open; the layout is all here, so
+// nothing jumps when it arrives.
 import Arrow from "./Arrow.astro";
-import Desc from "./Desc.astro";
 import { homeProjects } from "./data";
 import Anki from "./figures/Anki.astro";
 import Chart from "./figures/Chart.astro";
@@ -47,11 +47,11 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
       <Fragment slot="title">
         <span class="pn__id">{p.id}</span>
         <span class="pn__cap">{p.caption}</span>
+        <span class="pn__main" aria-hidden="true">
+          <span class="pn__n">[0]</span>~/projects
+        </span>
       </Fragment>
       <Fragment slot="tr">
-        <span class="lbl lbl--tr pn__desc">
-          <Desc text={p.desc} />
-        </span>
         {/* What the pointer is reading on the chart. */}
         {kind === "ch" && (
           <span class="lbl lbl--tr pn__note" data-ch-note aria-hidden="true" />
@@ -117,10 +117,10 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
     overflow-y: visible;
     text-overflow: ellipsis;
   }
-  /* Stacked, the title is the project's name and its few words sit top
-     right. Beside the picker, which already names it, the title is what the
-     figure shows, and the top right is the figure's own note or control. */
-  .pn__cap,
+  /* Stacked, the title is the project's name and what the figure draws.
+     As the main panel the picker already names it, so the title is the
+     panel's own, and the top right is the figure's note or control. */
+  .pn__main,
   .pn__note,
   .pn__host {
     display: none;
@@ -145,7 +145,8 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
   /* The scope runs edge to edge; its counts pad themselves. */
   .fg.fg--rd {
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
     padding: 0 0 1.25rem;
   }
   /* A figure about to draw again goes back to nothing at once, not through
@@ -204,13 +205,6 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
       max-width: calc(100% - 6.6rem);
     }
   }
-  /* The narrowest: a project's name has the top border to itself. */
-  @container win-fig (max-width: 18.4rem) {
-    .pn__desc {
-      display: none;
-    }
-  }
-
   /* The picker's layout: all five in one place, one showing, tall enough
      that the window keeps its height whichever is open. */
   @keyframes win-in {
@@ -224,16 +218,16 @@ const hosted = (repo: string) => /^(github\.com\/)?(.*)$/.exec(repo)!;
        repo's public-stats tests hold its stacks to that: raising these
        for more, raise that bound too. */
     :global(.win__app[data-live]) .pn.pn--fig {
-      grid-area: fig;
+      margin-top: 0;
       min-height: 24.5rem;
     }
     :global(.win__app[data-live]) .pn--fig:not(.is-open) {
       display: none;
     }
-    :global(.win__app[data-live]) :is(.pn__id, .pn__desc) {
+    :global(.win__app[data-live]) :is(.pn__id, .pn__cap) {
       display: none;
     }
-    :global(.win__app[data-live]) :is(.pn__cap, .pn__host) {
+    :global(.win__app[data-live]) :is(.pn__main, .pn__host) {
       display: inline;
     }
     :global(.win__app[data-live]) .pn__note:not(:empty) {

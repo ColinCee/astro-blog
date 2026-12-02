@@ -24,11 +24,11 @@ One line per idea, so nobody proposes it again. Add to it in the same change tha
 
 | Idea | Why it was dropped |
 |---|---|
-| The tmux status bar (window list, build time, commit, live clock) | Noise (Oct 2026). Still out: the home window (Nov 2026) is panels like a tmux session, with a title bar and no status bar. The commit is in the colincheung.dev figure and the footer. |
+| The tmux status bar (window list, build time, commit, live clock) | Noise (Oct 2026). Still out: the home window is panels with a title bar and no status bar. Its line of keys (Dec 2026) is lazygit's, not this. The commit is in the colincheung.dev figure and the footer. |
 | Login line and `ls ~/contact` | Noise; the hero has the links (Oct 2026). `whoami` (with 張志權) and `weather` were cut too, then brought back: the terminal felt empty. |
 | A writing pane in the terminal | Dropped in Oct 2026 while a Writing list sat just below; brought back when that list went. The home window's writing panel is the list now, so this row no longer rules it out. |
 | `cat now.md` (a line, or a work / learning / running / writing list) | He is open to roles, so the "now" goes stale; dropped (Oct 2026). |
-| A location line under `whoami` | `whoami` returns the two names only (Oct 2026). Changed Nov 2026: `whoami` became the fastfetch panel, four key/value rows (both names, role, work since, posts) beside the favicon. Still no location line; Glasgow is the weather panel's title. |
+| A location line under `whoami` | `whoami` returns the two names only (Oct 2026). Changed Nov 2026: `whoami` became the fastfetch panel, four key/value rows (both names, role, work since, posts) beside the favicon. Still no location line. Dec 2026: fastfetch went too ("remove posts count from fast fetch and maybe work as well"). |
 | A commands-only terminal (one column, or laid across) | Plain (Oct 2026). |
 | The CV in the terminal's right pane, as a rotating timeline or a list | Shipped is better; it links to the CV instead (Oct 2026). |
 | Projects as a grid of cards, each with its figure | Picker chosen: one figure at a time (Oct 2026). Still so on a desktop. Changed Nov 2026 for phones: there the five figures are a stack of panels, scrolled through one after another. |
@@ -77,6 +77,26 @@ A row with a quote is his decision, in his words. A row marked shown and not pic
 | Each project led by one large number | Shown, not picked; no reason given. |
 | One ruled register listing companies, projects and contact as rows | Shown, not picked; no reason given. |
 
+## Home page window (Dec 2026)
+
+Chosen: lazygit's layout ("Most of the good tools like LazyDocker and LazyGit have a sidebar and then a main container on the right. Can we mimic that instead?"), two lists beside one main panel, with Shipped as a chart under the window (DESIGN.md, Home window and Shipped). Shown as working variations on the dev server; none kept in the repo.
+
+| Idea | Why it was dropped |
+|---|---|
+| fastfetch (names, role, work since, post count beside the favicon) | "remove posts count from fast fetch and maybe work as well. To keep things tidy." The hero says the name and role. |
+| The skills panel (a block a year per skill) | "I think skills we should probably just remove and replace it with something better if you can't interactively hover over it and show something." |
+| The Glasgow weather panel, and read times on the post rows | "Remove the weather", "Maybe remove the reading time". |
+| Numbers on the post rows, year rules, "1 of N" positions and key hints in the borders | "I don't think we need numbering for blog posts as long as it's sorted by date." The keys are said once, in the line along the bottom. |
+| A project's counts under the project list, its description again in the figure's border, "5 built outside of work" | "I hate duplication": the figure beside it already shows them. |
+| Grey marks tying a project to its posts in the writing list | Read as a stray scroll bar ("I don't know why there's a mini scroll bar that appears in the writing section"). |
+| The post's result restated on its row beside the main panel, with its slug, date and read time | Said twice. The row is date and title; the panel has the result (on a phone, where there is no panel, the row keeps it). |
+| Shipped inside the terminal (month bars and each month's days as panels) | "Maybe the shipped and projects shouldn't be terminals at all". It is a chart section under the window. |
+| Shipped as a calendar heatmap of days | "It's kind of the GitHub one. But it doesn't show you trend over time, which is what I wanted." Twelve monthly bars and two big numbers instead. |
+| The window split into separate windows with gaps, or with a heading over each | Shown, not picked; the lazygit layout came after. |
+| A home page without the terminal (tiles, a chat, an experience list) | "none of these really shout outs is very unique to me. That's why I would like to have a terminal." |
+| A post's panel with the result alone, or with an excerpt or its share card | "the content is very empty right now"; its opening paragraph with the result and its bars instead ("a hook with the first graphic"). |
+| Worked at's "2017 → now", Reach's "// reach out" and its GitHub line | Extra text: the marquee shows the years, the hero links GitHub. |
+
 ## Figures
 
 | Idea | Why it was dropped |
@@ -113,7 +133,7 @@ A row with a quote is his decision, in his words. A row marked shown and not pic
 | A caption over the one-liner ("today's one-liner") and the next line faint under it | Both distracting; the time-left bar and the count say another is coming (31 Oct 2026). |
 | Scale bars under each stat on the blog index | Too noisy beside the stats; the numbers say it on their own (31 Oct 2026). |
 | The prompt mark (`>_`) as the favicon; a cc monogram, 張, a caret or c/ instead | The prompt read as code, not as the site, and its thin strokes blurred at 16px. Before → after won: the site's stat as a mark (31 Oct 2026; sheet in comps/logo-ideas.html). |
-| A purple result on every row of the home terminal; two purple things in one project figure | The terminal outshouted the page; one purple per figure (the result keeps it) (31 Oct 2026). Nov 2026: in the home window no result and no project figure is purple. Its purple is the focus and the favicon's short bar, which share the first screen with the hero's highlight (DESIGN.md, the exception to the Accent Points Rule). |
+| A purple result on every row of the home terminal; two purple things in one project figure | The terminal outshouted the page; one purple per figure (the result keeps it) (31 Oct 2026). Still out on the rows. Dec 2026: the home window's main panel shows one post's result, purple as a post page's is, and the rows carry none (DESIGN.md, the exception to the Accent Points Rule). |
 | The headline (name, page title, blog rows) rising in without the fade, so LCP counts it at first paint | Less visually interesting; the fade is design, not load time. The speed tests measure with motion off instead (31 Oct 2026). |
 
 ## Posts

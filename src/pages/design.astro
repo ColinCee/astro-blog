@@ -2,20 +2,19 @@
 // The design system, as a page of the site itself: principles, colours (drawn
 // from the real tokens), type, shape, marks and the posts kit. Dev only: it is
 // the reference while the redesign is built, not part of the site.
-import { homePosts, workSince } from "../components/home/window/data";
+import Desc from "../components/home/window/Desc.astro";
+import { homePosts, homeProjects } from "../components/home/window/data";
 import StatArrow from "../components/site/StatArrow.astro";
 import Base from "../layouts/Base.astro";
 
 if (import.meta.env.PROD) return Astro.redirect("/");
 
-// The home window sample below is drawn from the real posts, as the window
-// is, so its rows and counts are never a post behind: the newest post, and
-// the next one whose result went from an old value to a new one.
+// The home window sample below is drawn from the real posts and projects,
+// as the window is, so it is never a post behind.
 const posts = await homePosts();
-const since = await workSince();
 const first = posts[0];
-const second = posts.slice(1).find((p) => p.before) ?? posts[1];
-const rows = [first, second].filter((p) => p !== undefined);
+const rows = posts.slice(0, 3);
+const projects = (await homeProjects()).slice(0, 2);
 
 // The proposed foundations (Foundations, below), in px at the 16px root. Each
 // is fitted to the values the site already uses, then cut to as few steps as
@@ -79,8 +78,8 @@ const corners = [
       </li>
       <li>
         <b>Real over decorative.</b>
-        Real numbers, live weather, real posts and roles. A slogan or a
-        placeholder figure gets cut.
+        Real numbers, real posts and roles. A slogan or a placeholder figure
+        gets cut.
       </li>
       <li>
         <b>Personality in the content, not the chrome.</b>
@@ -94,15 +93,15 @@ const corners = [
       </li>
       <li>
         <b>The terminal shows, it does not ask.</b>
-        One window of panels with real readouts; nothing to type. Hover and a
-        few keys only choose what to look at.
+        One window of panels; nothing to type. Hover and a few keys only choose
+        what to look at.
       </li>
       <li>
         <b>A post's result is said in one place.</b>
-        On the home page that is the writing panel: its row, and the readout
-        under the list while it is selected. No other panel or section repeats
-        it. The window's readouts do restate what their own list or figure
-        shows, on purpose, and the role is in the hero and in fastfetch.
+        On the home page that is the window's main panel while the post is
+        selected (on a phone, its row). Nothing on the page is said twice: the
+        main panel adds to the row that opened it and never repeats it, and a
+        label never restates its figure.
       </li>
       <li>
         <b>Motion has a cause.</b>
@@ -243,7 +242,7 @@ const corners = [
       </p>
       <p class="t-mono">Geist 400</p>
       <p class="t-mono" style="margin-top:1rem;color:var(--ink)">
-        fastfetch · 4.5 GB → 221 MB · 27 Oct
+        ~/writing · 4.5 GB → 221 MB · 27 Oct
       </p>
       <p class="t-mono">
         DM Mono 300–500 · the home window (400 and 500 only), dates, stats,
@@ -279,10 +278,9 @@ const corners = [
       Only dots are round. No pills, no 12px+ corners, no drop shadows, no
       glows; the one halo is the focus ring on the current dot. No gradient as a
       surface or a decoration: the uses that stand are a fade where content runs
-      under an edge (rows under the phone's pinned readout, the ends of the
-      worked-at marquee), the radar's sweep, and hard-stop patterns that draw a
-      thing (the tunnel's dashes, hatching). No borders on panels either, with
-      one exception: the home window, below.
+      under an edge (the ends of the worked-at marquee), the radar's sweep, and
+      hard-stop patterns that draw a thing (the tunnel's dashes, hatching). No
+      borders on panels either, with one exception: the home window, below.
     </p>
 
     <h2>Foundations</h2>
@@ -599,105 +597,70 @@ const corners = [
     <h2>Home window</h2>
     <p>
       The homepage's set piece: one terminal app, <code>~/ColinOS</code>, made
-      of hairline panels. Outside code blocks it is the one place the site is
+      of hairline panels, laid out like lazygit: two lists on the left, the main
+      panel on the right showing what the focused list has selected, and a line
+      of keys under them. Outside code blocks it is the one place the site is
       framed, dense and coloured beyond the accent, and none of it travels to
-      another page. It is made of six things: one tone, the hairline panel, a
-      title in the border, a selected band, a readout and one focus. Which of
-      its rules Colin decided and which are inferred from the version he picked
-      is in DESIGN.md, How the home page grows. The sample is drawn from the
-      real posts.
+      another page. Which of its rules Colin decided and which are inferred from
+      the version he picked is in DESIGN.md, How the home page grows. The sample
+      is drawn from the real posts.
     </p>
     <div class="hw">
-      <div class="hw__pn hw__pn--list is-focus">
-        <span class="hw__lbl hw__lbl--t">writing</span>
-        <span class="hw__lbl hw__lbl--tr">all {posts.length} posts</span>
+      <div class="hw__pn hw__pn--list hw__pn--writing is-focus">
+        <span class="hw__lbl hw__lbl--t"
+          ><span class="hw__n">[1]</span>writing</span
+        >
         {rows.map((p, i) => (
           <p class:list={["hw__row", { "is-sel": i === 0 }]}>
             <span class="hw__date">{p.date}</span>
-            <span class="hw__num">{p.minutes} min</span>
             <span class="hw__title">{p.title}</span>
-            {/* biome-ignore format: a line break would show as a space beside the value */}
-            <span>{p.before && <span class="f">{p.before} <StatArrow /></span>}{p.after && <b>{p.after}</b>}</span>
           </p>
         ))}
-        {first && (
-          <div class="hw__pv">
-            <span class="hw__lbl hw__lbl--t hw__path">{first.slug}</span>
-            {/* biome-ignore format: the same */}
-            <p class="hw__stat">{first.before && <span class="f">{first.before} <StatArrow /></span>}{first.after}</p>
-            <p class="hw__cap">
-              {/* biome-ignore format: no space around the arrow but its own margin */}
-              <span class="m">{first.label.split("→").map((part, k) => (<>{k > 0 && <StatArrow />}{part.trim()}</>))}</span>
-              <span class="f">
-                {first.date} {first.year} · {first.minutes} min read
-              </span>
-            </p>
-          </div>
-        )}
-        <span class="hw__lbl hw__lbl--bl">j k select · enter open</span>
-        <span class="hw__lbl hw__lbl--br">1 of {posts.length}</span>
       </div>
-      <div class="hw__pn hw__pn--who">
-        <span class="hw__lbl hw__lbl--t">fastfetch</span>
-        <div class="hw__ff">
-          <svg
-            class="hw__mark"
-            viewBox="0 0 128 128"
-            role="img"
-            aria-label="The favicon"
-          >
-            <rect class="is-tile" width="128" height="128" rx="24"></rect>
-            <rect
-              class="is-was"
-              x="26"
-              y="40"
-              width="76"
-              height="18"
-              rx="5"
-            ></rect>
-            <rect
-              class="is-now"
-              x="26"
-              y="70"
-              width="30"
-              height="18"
-              rx="5"
-            ></rect>
-          </svg>
-          <dl class="hw__kv">
-            <div class="is-name">
-              <dt>name</dt>
-              <dd>
-                <span>Colin Cheung</span>
-                <span class="hw__cjk" lang="zh-Hant">張志權</span>
-              </dd>
+      <div class="hw__pn hw__pn--list hw__pn--pick">
+        <span class="hw__lbl hw__lbl--t"
+          ><span class="hw__n">[2]</span>projects</span
+        >
+        {projects.map((p) => (
+          <p class="hw__row">
+            <span class="hw__name">{p.id}</span>
+            <span class="hw__desc">
+              <Desc text={p.desc} />
+            </span>
+          </p>
+        ))}
+      </div>
+      {first && (
+        <div class="hw__pn hw__pn--main">
+          <span class="hw__lbl hw__lbl--t">
+            <span class="hw__n">[0]</span>~/writing
+          </span>
+          {/* biome-ignore format: a line break would show as a space beside the value */}
+          <p class="hw__stat">{first.before && <span class="f">{first.before} <StatArrow /></span>}{first.after && <b>{first.after}</b>}</p>
+          {/* biome-ignore format: no space around the arrow but its own margin */}
+          <p class="hw__cap">{first.label.split("→").map((part, k) => (<>{k > 0 && <StatArrow />}{part.trim()}</>))}</p>
+          {first.bars && (
+            <div class="hw__bars">
+              <i style={`--w:${first.bars[0]}`} />
+              <i style={`--w:${first.bars[1]}`} />
             </div>
-            <div class="is-role">
-              <dt>role</dt>
-              <dd>Senior Software Engineer</dd>
-            </div>
-            <div>
-              <dt>work</dt>
-              <dd>since {since}</dd>
-            </div>
-            <div>
-              <dt>posts</dt>
-              <dd>
-                {posts.length}
-                {first && <span class="f hw__dim">· newest {first.date}</span>}
-              </dd>
-            </div>
-          </dl>
+          )}
+          {first.hook && <p class="hw__hook">{first.hook}</p>}
         </div>
-      </div>
+      )}
+      <p class="hw__keys">
+        <span><span class="hw__key">j k</span> select</span>
+        <span><span class="hw__key">enter</span> open</span>
+        <span>all posts →</span>
+      </p>
     </div>
     <div class="grid hw-notes">
       <div class="card">
         <h3>the panel</h3>
         <p>
           A 1px frame (ink at 17%), 6px corners, no fill. The title sits in the
-          top border; the other corners take a readout or control, the key
-          hints, a position or a link.
+          top border, numbered as lazygit numbers its panels; a figure's corners
+          may take its link or its live note.
         </p>
         <p class="f">
           the only bordered panels on the site; a new one is a Panel in the
@@ -707,47 +670,46 @@ const corners = [
       <div class="card">
         <h3>the focus</h3>
         <p>
-          One panel at a time takes the accent on its border and title. It
-          follows the pointer, the keyboard, or the scroll on a phone.
+          One list at a time takes the accent on its border and title. It
+          follows the pointer or the keyboard; on a phone only the title turns.
+          The main panel never takes it.
         </p>
         <p class="f">
-          it moves, it never multiplies, and results inside stay ink. The
-          window's other purple is the favicon's short bar, as in the browser
-          tab; with the hero's highlight that is three on the first screen, the
-          one exception to one purple per glance
+          it moves, it never multiplies. The window's other purple is the
+          selected post's result; with the hero's highlight that is three on the
+          first screen, the one exception to one purple per glance
         </p>
       </div>
       <div class="card">
-        <h3>the selected band · the readout</h3>
+        <h3>the selected band · the main panel</h3>
         <p>
-          The chosen row of a list sits on ink at 6%, 9% while its panel has the
-          focus. Under the list, ruled off by the hairline, a readout says its
-          result large in Sora beside its label, with a path in the rule.
+          The chosen row of a list sits on ink at 6%. The main panel shows what
+          the focused list has selected: a post's result large in Sora, what it
+          measures, the old and new values as two bars, and its opening; or the
+          open project's figure.
         </p>
         <p class="f">
-          one band and one readout a list. The result is ink, never purple; a
-          number still waiting is a thin faint dash
+          it adds to the row and never repeats it; the row keeps only its date
+          and title. It stays with the last list the pointer or keys were in
         </p>
       </div>
       <div class="card">
         <h3>small print · four hues</h3>
-        <p class="t-mono"><span class="hw__key">name role work</span> · keys</p>
+        <p class="t-mono"><span class="hw__key">j k enter</span> · keys</p>
         <p class="t-mono">
           <span class="hw__date">10 Nov · 06 12 18</span>
           · dates, time axes
         </p>
         <p class="t-mono">
-          <span class="hw__num">5 min · 237 · 11°</span>
-          · quantities (a read time, a count, an axis tick)
+          <span class="hw__num">237 · 40</span>
+          · quantities (a count, an axis tick)
         </p>
-        <p class="t-mono">
-          <span class="hw__path">anki-listening-cards</span>
-          · paths
-        </p>
+        <p class="t-mono"><span class="hw__path">~/ColinOS</span> · paths</p>
         <p class="f">
           the code theme's hues, as a highlighter would use them: a hue says
           what kind of thing a small datum is, never good or bad. Never a title,
-          a result or a fill; nowhere but the window
+          a result or a fill; nowhere but the window and the Shipped chart's
+          months
         </p>
       </div>
       <div class="card">
@@ -775,15 +737,16 @@ const corners = [
       <div class="card">
         <h3>how it grows</h3>
         <p>
-          Decided by Colin: one window, not two; no swatches in fastfetch; the
-          favicon drawn as itself and as tall as its rows; a stack scrolled
-          through on a phone, one figure at a time on a desktop (the picker, Oct
-          2026).
+          Decided by Colin: lazygit's layout, two lists beside one main panel; a
+          post row is its date and title; nothing said twice; shipped work is a
+          chart under the window, not in it; a mouse click on a project opens
+          its link (Dec 2026).
         </p>
         <p class="f">
           inferred from the version he picked, so ask before treating it as
-          settled: new home-page content is a panel of this window or a figure
-          in its picker, not a new section under it
+          settled: new home-page content is a list in this window or a figure in
+          its projects, not a new section under it (Shipped, a chart, is the one
+          he chose)
         </p>
       </div>
     </div>
@@ -1614,20 +1577,21 @@ const corners = [
   .ds .badge--danger i {
     background: var(--danger9);
   }
-  /* The home window sample: Window.astro's tone, frame, labels, band, readout
+  /* The home window sample: Window.astro's tone, frame, labels, band, main panel
      and hues in small, from the same tokens (--win-* there, --hw-* here). */
   .ds .hw {
     --hw-bg: var(--n2);
     --hw-line: color-mix(in oklab, var(--n12) 17%, transparent);
     --hw-sel: color-mix(in oklab, var(--n12) 6%, transparent);
-    --hw-tile: var(--n1);
     /* The accent's step, named so the sample shows which it is. */
     --hw-focus: var(--v6);
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 0.5rem;
-    padding: 1.1rem 0.6rem 0.95rem;
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+    grid-template-rows: auto 1fr auto;
+    /* biome-ignore lint/correctness/noInvalidGridAreas: every row has two cells; Biome misreads strings in .astro styles */
+    grid-template-areas: "writing main" "pick main" "keys keys";
+    gap: 0.9rem 0.5rem;
+    padding: 1.1rem 0.6rem 0.6rem;
     border-radius: var(--r);
     background: var(--hw-bg);
     font-family: var(--mono);
@@ -1635,22 +1599,13 @@ const corners = [
     line-height: 1.6;
   }
   :root[data-theme="light"] .ds .hw {
-    --hw-tile: var(--n3);
     --hw-focus: var(--v5);
-  }
-  @media (max-width: 59.99rem) {
-    .ds .hw {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 1rem;
-    }
   }
   .ds .hw-notes {
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     margin-top: 0.75rem;
   }
-  .ds .hw p,
-  .ds .hw dl,
-  .ds .hw dd {
+  .ds .hw p {
     margin: 0;
   }
   .ds .hw__pn {
@@ -1660,10 +1615,23 @@ const corners = [
     border: 1px solid var(--hw-line);
     border-radius: var(--r-ctl);
   }
-  /* A list's rows and readout run to the frame and pad themselves. */
+  .ds .hw__pn--writing {
+    grid-area: writing;
+  }
+  .ds .hw__pn--pick {
+    grid-area: pick;
+  }
+  .ds .hw__pn--main {
+    grid-area: main;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    padding: 1.6rem 1.8rem;
+  }
+  /* A list's rows run to the frame and pad themselves. */
   .ds .hw__pn--list {
     padding-inline: 0;
-    padding-bottom: 0;
+    padding-bottom: 0.5rem;
   }
   .ds .hw__pn.is-focus {
     border-color: color-mix(in oklch, var(--hw-focus) 72%, transparent);
@@ -1672,7 +1640,7 @@ const corners = [
     position: absolute;
     padding: 0 0.5rem;
     background: var(--hw-bg);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     line-height: 1;
     white-space: nowrap;
     color: var(--dim);
@@ -1682,176 +1650,104 @@ const corners = [
     left: 0.6rem;
     transform: translateY(-55%);
   }
-  .ds .hw__pn > .hw__lbl--t {
-    font-size: var(--text-sm);
-    color: var(--dim);
-  }
   .ds .hw__pn.is-focus > .hw__lbl--t {
     color: var(--accent);
   }
-  .ds .hw__lbl--tr {
-    top: 0;
-    right: 0.6rem;
-    transform: translateY(-55%);
-  }
-  .ds .hw__lbl--bl {
-    bottom: 0;
-    left: 0.6rem;
-    transform: translateY(50%);
-  }
-  .ds .hw__lbl--br {
-    bottom: 0;
-    right: 0.6rem;
-    transform: translateY(50%);
+  .ds .hw__n {
+    margin-right: 1ch;
   }
   .ds .hw__row {
     display: flex;
     align-items: baseline;
     gap: 1.05rem;
-    padding: 0.55rem 0.9rem;
+    padding: 0.45rem 0.9rem;
   }
   .ds .hw__row.is-sel {
     background: var(--hw-sel);
   }
-  .ds .is-focus .hw__row.is-sel {
-    background: color-mix(in oklab, var(--n12) 9%, transparent);
-  }
   .ds .hw__row > * {
     white-space: nowrap;
   }
-  .ds .hw__row b {
-    font-weight: 500;
-  }
-  .ds .hw__date,
-  .ds .hw__num {
+  .ds .hw__date {
     font-size: var(--text-sm);
   }
-  .ds .hw__title {
+  .ds .hw__title,
+  .ds .hw__desc {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    font-family: var(--grotesk);
-    font-size: var(--text-md);
     text-overflow: ellipsis;
   }
-  /* A phone: each post is two lines, the title, then its metadata and result. */
-  @media (max-width: 45.99rem) {
-    .ds .hw__row {
-      flex-wrap: wrap;
-      gap: 0.2rem 0.9rem;
-      padding-block: 0.5rem;
-    }
-    .ds .hw__title {
-      order: -1;
-      flex-basis: 100%;
-      font-size: var(--text-base);
-    }
-    .ds .hw__row > :last-child {
-      margin-left: auto;
-    }
+  .ds .hw__name,
+  .ds .hw__desc {
+    color: var(--dim);
   }
-  /* The readout: the selected row's result, with its file name in the rule. */
-  .ds .hw__pv {
-    position: relative;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.3rem 1.4rem;
-    margin-top: 0.75rem;
-    padding: 1rem 0.9rem 1.05rem;
-    border-top: 1px solid var(--hw-line);
+  .ds .hw__desc {
+    text-align: right;
   }
   .ds .hw__stat {
     font-family: var(--head);
-    font-size: var(--text-xl);
+    font-size: var(--text-headline);
     font-weight: 600;
     letter-spacing: -0.04em;
     line-height: 1;
-    white-space: nowrap;
+  }
+  .ds .hw__stat b {
+    font-weight: 600;
+    color: var(--accent);
   }
   .ds .hw__cap {
-    display: grid;
-    min-width: 0;
-    font-size: var(--text-sm);
-    line-height: 1.3;
-  }
-  /* fastfetch: the favicon's own shapes in the page's colours, as tall as
-     the rows beside it (rows x one line, less a hair), the rule Fetch.astro
-     keeps at every width. */
-  .ds .hw__pn--who {
-    container: hw-who / inline-size;
-  }
-  .ds .hw__ff {
-    --rows: 4;
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: 1.2rem;
-    align-items: start;
-  }
-  .ds .hw__mark {
-    display: block;
-    width: calc(var(--rows) * 1.5em - 0.4rem);
-    aspect-ratio: 1;
-    margin-block: 0.2rem;
-    overflow: visible;
-  }
-  .ds .hw__mark .is-tile {
-    fill: var(--hw-tile);
-    stroke: var(--line);
-    vector-effect: non-scaling-stroke;
-  }
-  .ds .hw__mark .is-was {
-    fill: var(--n8);
-  }
-  .ds .hw__mark .is-now {
-    fill: var(--accent);
-  }
-  .ds .hw__kv > div {
-    display: grid;
-    grid-template-columns: 5ch minmax(0, 1fr);
-    column-gap: 1.5ch;
-    align-items: baseline;
-  }
-  .ds .hw__kv dt {
-    color: var(--syn-type);
-  }
-  .ds .hw__kv dd {
-    min-width: 0;
-    white-space: nowrap;
-  }
-  .ds .hw__kv .is-name dd {
-    display: flex;
-    column-gap: 0.5ch;
-    align-items: baseline;
-  }
-  .ds .hw__cjk {
-    font-family: var(--cjk);
-    line-height: 1;
+    margin-top: 0.8rem;
     color: var(--dim);
   }
-  /* Narrower, the role row goes first and the mark follows the rows down;
-     narrower still, the newest date goes and the two names take a line each. */
-  @container hw-who (max-width: 24.49rem) {
-    .ds .hw__ff {
-      --rows: 3;
-      column-gap: 0.8rem;
-    }
-    .ds .hw__kv .is-role {
-      display: none;
-    }
+  .ds .hw__bars {
+    display: grid;
+    gap: 0.4rem;
+    justify-self: stretch;
+    margin-top: 1.6rem;
   }
-  @container hw-who (max-width: 17.49rem) {
-    .ds .hw__ff {
-      --rows: 4;
+  .ds .hw__bars i {
+    width: calc(var(--w) * 100%);
+    min-width: 3px;
+    height: 0.75rem;
+    border-radius: 2px;
+    background: var(--dim);
+  }
+  .ds .hw__bars i + i {
+    background: var(--accent-solid);
+  }
+  .ds .hw__hook {
+    display: -webkit-box;
+    max-width: 62ch;
+    margin-top: 1.6rem;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    color: var(--dim);
+  }
+  .ds .hw__keys {
+    grid-area: keys;
+    display: flex;
+    gap: 2.5ch;
+    padding-inline: 0.9rem;
+    font-size: var(--text-sm);
+    color: var(--dim);
+  }
+  /* Under 60rem the window is one column: the posts, then the figures. */
+  @media (max-width: 59.99rem) {
+    .ds .hw {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-template-areas: none;
     }
-    .ds .hw__dim {
+    .ds .hw__pn--pick,
+    .ds .hw__pn--main,
+    .ds .hw__keys {
       display: none;
     }
-    .ds .hw__kv .is-name dd {
-      flex-direction: column;
-    }
-    .ds .hw__cjk {
-      line-height: inherit;
+    .ds .hw__pn--writing {
+      grid-area: auto;
     }
   }
   .ds .hw__key {

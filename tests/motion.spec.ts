@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { projects } from "./home.ts";
-import { fixWeather } from "./weather.ts";
 
 // The home window's motion, with motion on. Screenshots and the other tests
 // mostly look at the finished page, so they can't see a panel that stays dim
@@ -25,13 +24,11 @@ const settled = async (page: Page) => {
   await expect(app(page)).not.toHaveClass(/is-boot/, { timeout: 8000 });
 };
 
-test.beforeEach(({ page }) => fixWeather(page));
-
 test.describe("laptop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("the window opens dimmed and fills panel by panel", async ({ page }) => {
-    // The round's first stop is fastfetch, which holds the focus for about
+    // The round's first stop is the picker, which holds the focus for about
     // half a second. That is the moment to look at the rest, so the look is
     // taken in the page as the panel fills: one taken from here would land
     // whenever the next retry fell, on that stop or the one after. The order
@@ -51,10 +48,10 @@ test.describe("laptop", () => {
           )
             continue;
           if (w.round.order.at(-1) !== name) w.round.order.push(name);
-          if (name !== "who" || w.round.mid) continue;
+          if (name !== "pick" || w.round.mid) continue;
           w.round.mid = {
             boot: one(".win__app").classList.contains("is-boot"),
-            writing: one('[data-pn="writing"]').classList.contains("is-on"),
+            writing: one(".pn--writing").classList.contains("is-on"),
             focus: [
               ...document.querySelectorAll<HTMLElement>(".pn.is-focus"),
             ].map((p) => p.dataset.pn),
@@ -72,13 +69,13 @@ test.describe("laptop", () => {
     await page.goto("/");
     const round = () =>
       page.evaluate(() => (window as unknown as { round: Round }).round);
-    await expect(page.locator('[data-pn="who"]')).toHaveClass(/is-on/);
+    await expect(page.locator(".pn--pick")).toHaveClass(/is-on/);
     const mid = (await round()).mid;
-    expect(mid, "fastfetch filling was seen in the page").not.toBeNull();
+    expect(mid, "the picker filling was seen in the page").not.toBeNull();
     expect(mid!.boot, "still in the opening round").toBe(true);
     expect(mid!.writing, "writing has had its turn already").toBe(false);
     expect(mid!.focus, "the focus is on the panel being filled").toEqual([
-      "who",
+      "pick",
     ]);
     expect(mid!.row).toBeGreaterThan(0);
     expect(mid!.row).toBeLessThan(1);
@@ -96,19 +93,22 @@ test.describe("laptop", () => {
           ),
       )
       .toEqual([]);
-    await expect(page.locator(".pn.is-focus")).toHaveCount(1);
-    await expect(page.locator('[data-pn="writing"]')).toHaveClass(/is-focus/);
-    // The open figure took its turn in the round and draws once it is seen.
+    // The readout beside the posts shares their name and their focus.
+    await expect(page.locator(".pn.is-focus:not(.pn--pv)")).toHaveCount(1);
+    await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
+    // The open figure took its turn in the round, and draws once the
+    // picker brings it up and it is seen.
+    await page.locator(".pn--pick").scrollIntoViewIfNeeded();
+    await page.locator(".pk__row").first().focus();
     await page.locator(".pn--fig.is-open").scrollIntoViewIfNeeded();
     await expect(page.locator(".pn--fig.is-open .fg")).toHaveClass(/is-drawn/);
 
-    // One panel at a time, down the left column, across the bottom and up to
-    // writing. The figure's turn falls between the picker's and writing's;
-    // it is left out here because it is the lower half's code that names
-    // the figure for the round, and that loads on its own time.
+    // The picker, then up to writing. The figure's turn falls between the
+    // two; it is left out here because it is the lower half's code that
+    // names the figure for the round, and that loads on its own time.
     expect(
       (await round()).order.filter((name) => !name.startsWith("fig")),
-    ).toEqual(["who", "skills", "wx", "pick", "writing"]);
+    ).toEqual(["pick", "writing"]);
   });
 
   test.describe("reduced motion", () => {
@@ -135,15 +135,6 @@ test.describe("laptop", () => {
       });
       await page.goto("/");
       await expect(app(page)).toHaveAttribute("data-ready", "");
-
-      // The weather line is whole as soon as its answer lands.
-      const plot = page.locator("[data-wx-plot]");
-      await expect(plot).toHaveClass(/is-drawn/);
-      await expect(plot.locator(".plot__svg")).toHaveCSS(
-        "clip-path",
-        "inset(-8px -8px -8px 0px)",
-      );
-      await expect(page.locator("[data-wx-here]")).toHaveCSS("opacity", "1");
 
       // The lower half's script has run (it names the figure panels), and
       // every figure is drawn, the four not showing included.

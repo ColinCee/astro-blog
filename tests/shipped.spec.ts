@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { dayQuery, lastFullMonths } from "../shipped/months.ts";
 
@@ -16,29 +17,107 @@ test("each day is its own search, with the failed project left out", () => {
   expect(q).toContain("-repo:ColinCee/auto-kaizen");
 });
 
-test("hovering a month shows its days; leaving goes back to the kept one", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const note = page.locator("[data-days-note]");
-  const kept = await note.textContent();
-  const first = page.locator("[data-ships] button.bc__col:enabled").first();
-  const own = async (name: string) => (await first.getAttribute(name)) ?? "";
+// The months as the snapshot has them, and what the section's two big
+// numbers should say for each: how many merged, and the change on the month
+// before, which a month after one with none cannot have.
+const names = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const months = (
+  JSON.parse(readFileSync("src/components/home/shipped.json", "utf8")) as {
+    month: string;
+    days: number[];
+  }[]
+).map((m) => ({
+  name: names[Number(m.month.split("-")[1]) - 1],
+  n: m.days.reduce((a, b) => a + b, 0),
+}));
+const said = (i: number) => {
+  const m = months[i];
+  const prev = months[i - 1];
+  const d = m.n - prev.n;
+  const sign = d >= 0 ? "+" : "−";
+  return {
+    n: String(m.n),
+    name: m.name,
+    pct: `${sign}${Math.round((Math.abs(d) / prev.n) * 100)}%`,
+    on: `${sign}${Math.abs(d)} on ${prev.name}`,
+  };
+};
 
-  const skills = page.locator("[data-sk-note]");
-  const skillsAtRest = await skills.textContent();
-  await first.hover();
-  await expect(note).toHaveText(await own("data-total"));
-  await expect(skills).toHaveText(skillsAtRest ?? "");
-  await expect(
-    page.locator(".bc__bars[data-days]:not([hidden])"),
-  ).toHaveAttribute("data-days", await own("data-i"));
+test.describe("the section", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
-  await page.mouse.move(0, 0);
-  await expect(note).toHaveText(kept ?? "");
+  test("pointing at a month shows its numbers, and leaving the bars puts the latest back", async ({
+    page,
+  }) => {
+    const latest = months.length - 1;
+    // A month with a change to show, and one after a month with none.
+    const busy = months.findLastIndex(
+      (m, i) => i > 0 && i < latest && m.n > 0 && months[i - 1].n > 0,
+    );
+    const afterNone = months.findIndex(
+      (m, i) => i > 0 && m.n > 0 && months[i - 1].n === 0,
+    );
+    expect(busy, "a month with a change to show").toBeGreaterThan(0);
+    expect(afterNone, "a month after one with none").toBeGreaterThan(0);
+    expect(months[latest - 1].n, "the month before the latest").toBeGreaterThan(
+      0,
+    );
 
-  await first.click();
-  await page.mouse.move(0, 0);
-  await expect(note).toHaveText(await own("data-total"));
-  await expect(first).toHaveAttribute("aria-pressed", "true");
+    await page.goto("/");
+    const section = page.locator(".ships");
+    await section.scrollIntoViewIfNeeded();
+    const col = (i: number) => section.locator(`[data-ships-i="${i}"]`);
+    const change = section.locator("[data-ships-change]");
+    const shows = async (i: number) => {
+      const want = said(i);
+      await expect(section.locator("[data-ships-n]")).toHaveText(want.n);
+      await expect(section.locator("[data-ships-name]")).toHaveText(want.name);
+      await expect(change).toBeVisible();
+      await expect(section.locator("[data-ships-pct]")).toHaveText(want.pct);
+      await expect(section.locator("[data-ships-on]")).toHaveText(want.on);
+      await expect(section.locator(".ships__col.is-on")).toHaveCount(1);
+      await expect(col(i)).toHaveClass(/is-on/);
+    };
+
+    // At rest, the latest month.
+    await shows(latest);
+    await expect(col(latest)).toHaveAttribute(
+      "aria-label",
+      new RegExp(
+        `^${months[latest].n} merged in ${months[latest].name} \\d{4}$`,
+      ),
+    );
+
+    await col(busy).hover();
+    await shows(busy);
+    // After a month with none there is no change to give.
+    await col(afterNone).hover();
+    await expect(section.locator("[data-ships-n]")).toHaveText(
+      String(months[afterNone].n),
+    );
+    await expect(change).toBeHidden();
+
+    await page.mouse.move(2, 2);
+    await shows(latest);
+
+    // The keyboard reads them too, and leaving the section puts the latest
+    // back.
+    await col(busy).focus();
+    await shows(busy);
+    await page.keyboard.press("Tab");
+    await shows(busy + 1);
+    await col(latest).focus();
+    await page.keyboard.press("Tab");
+    await expect(section.locator(":focus")).toHaveCount(0);
+    await shows(latest);
+
+    // A clicked month keeps the keyboard, so leaving the bars goes back to
+    // it, not to the latest or the last one pointed at.
+    await col(busy).click();
+    await page.mouse.move(2, 2);
+    await shows(busy);
+    await col(busy + 1).hover();
+    await page.mouse.move(2, 2);
+    await shows(busy);
+  });
 });

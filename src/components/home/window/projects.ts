@@ -1,5 +1,5 @@
-// The window's lower half: the project picker, its readout, the five figures
-// and the marks that tie a project to its posts. It is a file of its own so
+// The window's lower half: the project picker and the five figures. It is a
+// file of its own so
 // that it loads only when the lower half is near (main.ts decides when), not
 // with the first screen. The radar is a further file, loaded from here when
 // its panel is near.
@@ -26,7 +26,6 @@ export function initProjects(ctx: WindowCtx): void {
 
   const panels = all(".pn--fig");
   const picks = all<HTMLButtonElement>("[data-pick]");
-  const readouts = all("[data-rv]");
   const fig = (el: HTMLElement) => el.querySelector<HTMLElement>(".fg");
 
   // Beside one another (60rem and wider) the projects are a picker; under
@@ -49,22 +48,6 @@ export function initProjects(ctx: WindowCtx): void {
       else el.removeAttribute("role");
     });
   };
-
-  // ---- What the open project is tied to elsewhere in the window: its posts
-  // in the writing list and its related projects in this one. Marked only
-  // while the projects have the focus, and only beside the picker. The ties
-  // are the data's (data-posts, data-with), not this file's. ----
-  const mark = () => {
-    const at = focus.current();
-    const on = !boot.running() && picker() && (at === "pick" || at === "fig");
-    const pick = picks[open];
-    const tie = on ? pick?.dataset.posts : undefined;
-    const related = on ? (pick?.dataset.with ?? "").split(" ") : [];
-    ctx.posts.mark((slug) => !!tie && (tie === "*" || slug.startsWith(tie)));
-    for (const r of picks)
-      r.classList.toggle("is-rel", related.includes(r.dataset.pick ?? ""));
-  };
-  focus.onChange(mark);
 
   // ---- A figure plays when it comes on screen: it draws itself once
   // (is-drawn), and what keeps moving runs while it is there (is-live) and
@@ -105,13 +88,9 @@ export function initProjects(ctx: WindowCtx): void {
     figTurn = true;
     playSeen();
   });
-  boot.onEnd(() => {
-    playSeen();
-    mark();
-  });
+  boot.onEnd(playSeen);
 
   // ---- The picker ----
-  const pos = one("[data-pk-pos]");
   const choose = (i: number) => {
     const n = clamp(i, 0, picks.length - 1);
     if (n === open) return;
@@ -121,10 +100,6 @@ export function initProjects(ctx: WindowCtx): void {
       r.classList.toggle("is-sel", on);
       r.setAttribute("aria-selected", String(on));
       r.tabIndex = on ? 0 : -1;
-    });
-    if (pos) pos.textContent = `${open + 1} of ${picks.length}`;
-    readouts.forEach((r, k) => {
-      r.hidden = k !== open;
     });
     if (picker()) {
       // The figure coming up starts blank and draws once the observer sees
@@ -146,14 +121,24 @@ export function initProjects(ctx: WindowCtx): void {
           play(el);
       }, 400);
     }
-    mark();
   };
+  // A mouse click goes where enter goes, to the project's own link; a tap
+  // or the space bar only opens it here, as hovering does.
+  let pressedBy = "";
   picks.forEach((r, i) => {
-    r.addEventListener("click", () => {
+    r.addEventListener("pointerdown", (e) => {
+      pressedBy = e.pointerType;
+    });
+    r.addEventListener("click", (e) => {
       choose(i);
       // Not every browser focuses a button on click, and the arrow keys
       // need it.
       r.focus({ preventScroll: true });
+      if (e.detail === 0 || pressedBy !== "mouse") return;
+      const link = panels[i]?.querySelector<HTMLAnchorElement>(".pn__link");
+      if (!link) return;
+      if (e.metaKey || e.ctrlKey) window.open(link.href, "_blank", "noopener");
+      else link.click();
     });
     r.addEventListener("focus", () => choose(i));
     // A moving mouse, not pointerenter: a still pointer that the page scrolls
@@ -282,7 +267,6 @@ export function initProjects(ctx: WindowCtx): void {
       if (el) el.textContent = text;
     };
     const card = anki.querySelector<HTMLElement>("[data-anki-card]");
-    const shown = one("[data-card-at]");
     let at = 0;
     const next = one("[data-anki-next]");
     next?.addEventListener("click", () => {
@@ -308,7 +292,6 @@ export function initProjects(ctx: WindowCtx): void {
           end.style.top = `${t.end}%`;
         }
       }
-      if (shown) shown.textContent = String(at + 1);
       // The new card comes up, and its lines draw again.
       if (card) {
         card.classList.remove("is-swap");
@@ -392,7 +375,6 @@ export function initProjects(ctx: WindowCtx): void {
   // The pointer may already be on a figure that has just been renamed.
   if (!boot.running() && picker() && focus.current().startsWith("fig-"))
     focus.set("fig");
-  else mark();
   wide.addEventListener("change", () => {
     layout();
     focus.set(focus.rest());
