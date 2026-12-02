@@ -1,6 +1,4 @@
 ---
-// The window's fastfetch panel: the site's favicon where fastfetch prints a
-// logo, beside the user@host line and a few key/value rows.
 import Panel from "./Panel.astro";
 
 const name = "Colin Cheung";
@@ -17,17 +15,17 @@ const role = "Senior Software Engineer";
       <rect class="is-now" x="26" y="70" width="30" height="18" rx="5"></rect>
     </svg>
     <dl class="ff__kv">
-      <div class="ff__who" data-dim style="--i:0">
+      <div class="ff__who">
         <dt class="sr-only">user</dt>
         <dd>
           <span class="ff__u">colin</span>@<span class="ff__u">glasgow</span>
         </dd>
       </div>
-      <div data-dim style="--i:1">
+      <div>
         <dt>name</dt>
         <dd>{name} <span class="ff__cjk" lang="zh-Hant">{nameCjk}</span></dd>
       </div>
-      <div class="ff__role" data-dim style="--i:2">
+      <div class="ff__role">
         <dt>role</dt>
         <dd>{role}</dd>
       </div>
@@ -79,7 +77,6 @@ const role = "Senior Software Engineer";
     min-width: 0;
     margin: 0;
   }
-  /* fastfetch's title line, with a rule under it. */
   .ff__who {
     margin-bottom: 0.35rem;
     padding-bottom: 0.35rem;

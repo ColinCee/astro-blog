@@ -1,7 +1,6 @@
 ---
-// The window's posts: every post as one line, its date and title, newest
-// first; its result is said aloud only. All of it comes from the posts themselves (window/data.ts),
-// so a new post is a new row. window/writing.ts moves the selection.
+// Each post's result is said aloud only: on screen a row is its date and
+// title, so the list reads at a glance.
 import { homePosts } from "./data";
 import Panel from "./Panel.astro";
 
@@ -79,7 +78,6 @@ const turn = (i: number) => `--i:${Math.min(i, 12)}`;
     }
   }
 
-  /* Narrower, a long title wraps beside its date. */
   @media (max-width: 59.99rem) {
     .wr__title {
       white-space: normal;

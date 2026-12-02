@@ -342,6 +342,11 @@ test.describe("laptop", () => {
     await page.keyboard.press("j");
     await expect(rows.nth(4)).toBeFocused();
     await expect.poll(accented).toEqual([".pn--writing"]);
+
+    // fastfetch's keys are purple already; it never takes the focus.
+    await page.locator(".pn--who").hover();
+    await expect(page.locator(".pn--writing")).toHaveClass(/is-focus/);
+    await expect(page.locator(".pn--who")).not.toHaveClass(/is-focus/);
   });
 
   test("j and k move through the posts, only while the window is in view", async ({

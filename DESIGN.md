@@ -169,7 +169,7 @@ new step, added to the scale and the design page, or it is an exception.
 **Key Characteristics:**
 
 - Three kinds of colour and nothing else: one cool grey scale, one purple accent spectrum, three status colours.
-  One exception: the home window's small print takes four of the code theme's
+  One exception: the home window's small print takes three of the code theme's
   hues, by the kind of thing it is (the Window Hues Exception, section 2).
 - Dark and light are the same OKLCH scales at other lightnesses, not a second palette. No pure white or black surfaces.
 - Sora for names and the voice, Geist for reading, DM Mono for data.
@@ -245,9 +245,8 @@ stands 1.2:1 off the page, and a well 1.17:1 (dark) or 1.34:1 (light) off its
 panel. Bars are 3:1 or more on a panel, where charts sit; on the light page
 itself they are 2.8:1. The worked-at slash is decoration (`data-decor`), the
 one text the contrast test skips. The home window's small print also takes
-four of the code theme's hues (`--win-key`, `--win-date`, `--win-num`,
-`--win-path` in `Window.astro`, from `--syn-type`, `--syn-fn`, `--syn-num` and
-`--syn-str`): small print only, never a title, a result or a fill, and never
+three of the code theme's hues (`--win-key`, `--win-date`, `--win-num` in
+`Window.astro`, from `--syn-type`, `--syn-fn` and `--syn-num`): small print only, never a title, a result or a fill, and never
 `--syn-kw`, which sits in the accent's hue (the Window Hues Exception, below).
 
 An exception says why on the line before
@@ -314,7 +313,7 @@ before widening it.
 **The Window Hues Exception.** The rule everywhere is grey, one accent and the
 status colours. The home window alone may colour its small print, with three
 hues by kind: a key (`--win-key`), a date, a time axis or a path (`--win-date`,
-`--win-path`, both blue: green sat badly beside the purple), a quantity
+blue: green sat badly beside the purple), a quantity
 (`--win-num`). A hue says what kind of thing a
 small datum is, as a highlighter marks a config file. It is an exception, and
 these are its limits:
@@ -504,7 +503,7 @@ to purple gradients in TUI fetch ?".
 - In the home window a control is a label in a panel's border (`button.lbl`,
   `a.lbl`: `pause`, `next card`, a figure's link): `--dim` mono text that
   turns ink on hover, no fill and no box, padded so the target is full size.
-  A link in a bottom border is a path, so it takes `--win-path`. Only there.
+  A link in a bottom border is a path, so it takes `--win-date`. Only there.
 
 ### Links (inline)
 - `--accent` text with a `1px` **`--accent-line`** `border-bottom` that goes
@@ -804,8 +803,8 @@ are older decisions and are not re-marked here.
   and asked "do you think it's a bit busy?"; shown one with fewer labels and
   two hues and one with open panels and one hue, he answered "I actually
   like the one window stacked original. That looks the best". So its
-  density, its border labels and its four hues stay; a calmer window has been
-  tried and turned down.
+  density, its border labels and its hues stay (three since Dec 2026, paths
+  sharing the dates' blue); a calmer window has been tried and turned down.
 - **One window, not two.** "what about the docked window just being part of
   the tmux or TUI the same one not two?" So the projects are panels of the
   window, and nothing is docked under it as a second one. Shipped left the

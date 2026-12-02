@@ -1,6 +1,5 @@
 // How the home lab's stacks are said, the same at build (figures/Lab.astro)
-// and in the browser when the server's list arrives
-// (window/stats.ts).
+// and in the browser when the server's list arrives (window/stats.ts).
 import type { Stack } from "../../../../worker/stacks";
 
 // A row shows this many of its stack's services, then how many more.

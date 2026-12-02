@@ -1,8 +1,7 @@
 ---
-// The homepage's set piece: one terminal window, titled ~/ColinOS: fastfetch
-// and the projects on the left, the posts on the right, and the open
-// project's figure under both. Each panel is a component in window/; this
-// file is the frame, the grid they sit in and the few rules they all share.
+// The homepage's set piece: one terminal window, titled ~/ColinOS. Each panel
+// is a component in window/; this file is the frame, the grid they sit in and
+// the few rules they all share.
 //
 // Everything is in the HTML. The scripts (window/main.ts) only change text,
 // attributes and classes, so without them the window is whole and at rest:
@@ -94,12 +93,12 @@ import Writing from "./window/Writing.astro";
   .win {
     --win-sel: var(--hover);
     --win-pad: 0.9rem;
-    /* The code theme's hues, used as a highlighter would: keys, dates and
-       paths. Small print only; never a title, a result or a fill. */
+    /* The code theme's hues, used as a highlighter would: keys, dates (and
+       paths, which share their blue) and quantities. Small print only; never a
+       title, a result or a fill. */
     --win-key: var(--syn-type);
     --win-date: var(--syn-fn);
     --win-num: var(--syn-num);
-    --win-path: var(--syn-fn);
     --raised: var(--window);
     --inset: var(--window);
 
@@ -150,7 +149,6 @@ import Writing from "./window/Writing.astro";
   @media (min-width: 60rem) {
     .win__app {
       grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-      /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
       grid-template-areas: "who writing";
       gap: 1.1rem 0.9rem;
       padding: 1.4rem 1.1rem 1rem;
@@ -195,7 +193,7 @@ import Writing from "./window/Writing.astro";
   }
   .win__keys a {
     margin-left: auto;
-    color: var(--win-path);
+    color: var(--win-date);
   }
 </style>
 
@@ -271,7 +269,7 @@ import Writing from "./window/Writing.astro";
     max-width: calc(100% - 1.2rem);
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--win-path);
+    color: var(--win-date);
     transform: translateY(52%);
   }
 
