@@ -75,7 +75,7 @@ const store = (kept: Record<string, string> = {}) => {
   };
 };
 
-test("/shipped.json gives the counts and when they were counted, and nothing else", async () => {
+test("/shipped.json gives what the cron kept, and takes nothing", async () => {
   const { env } = store({
     shipped: JSON.stringify({ ...fixture, at: 5 }),
   });
