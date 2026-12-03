@@ -1,5 +1,10 @@
-// The site is static assets; this script answers one path, /homelab.json
-// (wrangler.json's run_worker_first), so nothing else ever runs it. The home
+// The site is static assets; this script answers two paths (wrangler.json's
+// run_worker_first), so nothing else ever runs it.
+//
+// /shipped.json is the home page's Shipped chart (shipped.ts): an hourly cron
+// asks GitHub, and a GET only reads what the last one kept.
+//
+// /homelab.json: the home
 // server PUTs a few numbers there every five minutes, with the list of
 // Compose stacks it has deployed, and the home page's home-lab and
 // flight-tracker figures GET them.
@@ -25,6 +30,7 @@
 
 // Node, which runs the tests, needs the attribute; the bundlers take it too.
 import edgeCities from "./edge-cities.json" with { type: "json" };
+import { refresh, type Shipped } from "./shipped";
 import { isStacks, MAX_BYTES, type Stack } from "./stacks";
 
 export interface Env {
@@ -34,7 +40,11 @@ export interface Env {
   };
   // Ed25519, 32 bytes as hex
   HOMELAB_PUBLIC_KEY: string;
+  // Fine-grained, Pull requests: read; set by the deploy workflow.
+  SHIPPED_GITHUB_TOKEN: string;
 }
+
+type Context = { waitUntil(promise: Promise<unknown>): void };
 
 type HomelabStats = {
   at: number;
@@ -101,6 +111,35 @@ const signed = async (body: ArrayBuffer, signature: string, key: string) => {
 };
 
 const KEY = "latest";
+const SHIPPED = "shipped";
+
+export const refreshShipped = async (env: Env, now = new Date()) => {
+  const last = await env.STATS.get(SHIPPED);
+  const done = last ? (JSON.parse(last) as Shipped).done : {};
+  const next = await refresh(now, done, env.SHIPPED_GITHUB_TOKEN);
+  await env.STATS.put(SHIPPED, JSON.stringify(next));
+};
+
+const shipped = async (request: Request, env: Env, ctx: Context) => {
+  if (request.method !== "GET" && request.method !== "HEAD")
+    return new Response(null, { status: 405, headers: { Allow: "GET" } });
+  const kept = await env.STATS.get(SHIPPED, { cacheTtl: 300 });
+  if (!kept) {
+    // Only before the first cron after a deploy to an empty store.
+    ctx.waitUntil(refreshShipped(env));
+    return new Response("none yet", { status: 404 });
+  }
+  const { at, months } = JSON.parse(kept) as Shipped;
+  return new Response(
+    request.method === "HEAD" ? null : JSON.stringify({ at, months }),
+    {
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "public, max-age=300",
+      },
+    },
+  );
+};
 
 // The city of the data centre that served a request: "London" for LHR. A
 // code the build's list did not have is said as it is; no code (a request
@@ -112,7 +151,9 @@ export const edgeCity = (colo: unknown): string | null =>
     : null;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
+    if (new URL(request.url).pathname === "/shipped.json")
+      return shipped(request, env, ctx);
     if (request.method === "GET" || request.method === "HEAD") {
       const stats = await env.STATS.get(KEY, { cacheTtl: 60 });
       if (!stats) return new Response("none yet", { status: 404 });
@@ -157,5 +198,8 @@ export default {
       return new Response("not newer", { status: 409 });
     await env.STATS.put(KEY, JSON.stringify(stats));
     return new Response(null, { status: 204 });
+  },
+  async scheduled(_event: unknown, env: Env, ctx: Context) {
+    ctx.waitUntil(refreshShipped(env));
   },
 };

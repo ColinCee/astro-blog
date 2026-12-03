@@ -4,6 +4,8 @@ import worker, { type Env, edgeCity, parse } from "../worker/index.ts";
 import { MAX_BYTES } from "../worker/stacks.ts";
 import { hide, projects, snapshotStacks } from "./home.ts";
 
+const ctx = { waitUntil: () => {} };
+
 // The home server's numbers (worker/index.ts) in the home window's home-lab
 // and flight-tracker projects. The dev server has no Worker, so each test
 // answers /homelab.json itself or leaves it to 404.
@@ -404,6 +406,7 @@ test("the Worker takes a body only when the server's key signed it", async () =>
       get: async (k) => kv.get(k) ?? null,
       put: async (k, v) => void kv.set(k, v),
     },
+    SHIPPED_GITHUB_TOKEN: "",
     HOMELAB_PUBLIC_KEY: toHex(
       await crypto.subtle.exportKey("raw", keys.publicKey),
     ),
@@ -427,6 +430,7 @@ test("the Worker takes a body only when the server's key signed it", async () =>
           },
         }),
         env,
+        ctx,
       )
     ).status;
   const body = JSON.stringify({ ...stats, at: now });
@@ -452,11 +456,13 @@ test("the Worker takes a body only when the server's key signed it", async () =>
           },
         }),
         env,
+        ctx,
       )
     ).status,
   ).toBe(401);
   expect(
-    (await worker.fetch(new Request("https://x/homelab.json"), env)).status,
+    (await worker.fetch(new Request("https://x/homelab.json"), env, ctx))
+      .status,
   ).toBe(200);
   // no length, or a malformed one, is refused before the body is read
   for (const length of [undefined, "abc"])
@@ -469,6 +475,7 @@ test("the Worker takes a body only when the server's key signed it", async () =>
             headers: length ? { "Content-Length": length } : {},
           }),
           env,
+          ctx,
         )
       ).status,
     ).toBe(413);
@@ -562,6 +569,7 @@ test("the Worker's size limit takes today's body with room to spare, and no more
       put: async (k, v) => void kv.set(k, v),
     },
     HOMELAB_PUBLIC_KEY: "00".repeat(32),
+    SHIPPED_GITHUB_TOKEN: "",
   };
   const status = async (length: number) =>
     (
@@ -572,6 +580,7 @@ test("the Worker's size limit takes today's body with room to spare, and no more
           headers: { "Content-Length": String(length), Signature: "" },
         }),
         env,
+        ctx,
       )
     ).status;
   // Past the limit, refused for its size; within it, read and refused for
@@ -591,12 +600,13 @@ test("a GET says which city served it", async () => {
       put: async (k, v) => void kv.set(k, v),
     },
     HOMELAB_PUBLIC_KEY: "",
+    SHIPPED_GITHUB_TOKEN: "",
   };
   const get = async (cf?: object) => {
     const request = new Request("https://x/homelab.json");
     // Cloudflare's own property on a request; Node's has none.
     if (cf) Object.defineProperty(request, "cf", { value: cf });
-    return (await worker.fetch(request, env)).json();
+    return (await worker.fetch(request, env, ctx)).json();
   };
   expect(await get({ colo: "LHR" })).toEqual({
     ...stats,

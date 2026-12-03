@@ -86,7 +86,10 @@ jobs:
 
       - name: Deploy to Cloudflare
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: pnpm wrangler deploy
+        run: |
+          jq -n --arg t "$SHIPPED_GITHUB_TOKEN" '{SHIPPED_GITHUB_TOKEN: $t}' > "$RUNNER_TEMP/secrets.json"
+          pnpm wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
+          SHIPPED_GITHUB_TOKEN: ${{ secrets.SHIPPED_GITHUB_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
