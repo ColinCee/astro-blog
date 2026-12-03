@@ -88,6 +88,11 @@ jobs:
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: |
           test -n "$SHIPPED_GITHUB_TOKEN" || { echo "SHIPPED_GITHUB_TOKEN is not set"; exit 1; }
+          # A token GitHub refuses would otherwise show only as an empty chart.
+          printf 'Authorization: Bearer %s\n' "$SHIPPED_GITHUB_TOKEN" > "$RUNNER_TEMP/auth"
+          curl -sf -o /dev/null -H @"$RUNNER_TEMP/auth" -H "User-Agent: colincheung.dev" \
+            -d '{"query":"query { viewer { login } }"}' https://api.github.com/graphql \
+            || { echo "GitHub did not accept SHIPPED_GITHUB_TOKEN (or is down)"; exit 1; }
           jq -n '{SHIPPED_GITHUB_TOKEN: env.SHIPPED_GITHUB_TOKEN}' > "$RUNNER_TEMP/secrets.json"
           pnpm wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
