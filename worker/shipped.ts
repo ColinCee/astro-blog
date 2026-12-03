@@ -72,7 +72,7 @@ async function countMonth(
   const data = body.data;
   if (body.errors?.length || !data)
     throw new Error(
-      `GitHub sent errors: ${JSON.stringify(body.errors).slice(0, 300)}`,
+      `GitHub sent errors: ${JSON.stringify(body.errors ?? body).slice(0, 300)}`,
     );
   return {
     month: `${year}-${pad(month)}`,
