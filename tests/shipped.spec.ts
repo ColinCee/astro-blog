@@ -85,53 +85,37 @@ const store = (kept: Record<string, string> = {}) => {
 };
 
 test("/shipped.json gives the counts and when they were counted, and nothing else", async () => {
-  const { env, ctx } = store({
+  const { env } = store({
     shipped: JSON.stringify({
       at: 5,
       months: fixture.months,
       done: { x: [1] },
     }),
   });
-  const res = await worker.fetch(
-    new Request("https://x/shipped.json"),
-    env,
-    ctx,
-  );
+  const res = await worker.fetch(new Request("https://x/shipped.json"), env);
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ at: 5, months: fixture.months });
   const put = await worker.fetch(
     new Request("https://x/shipped.json", { method: "PUT", body: "{}" }),
     env,
-    ctx,
   );
   expect(put.status).toBe(405);
 });
 
-test("an empty store after a deploy fills itself on the first visit, once", async () => {
+test("the cron fills an empty store, and a visit before it finds nothing", async () => {
   const { env, ctx, kept, waits } = store();
+  const res = await worker.fetch(new Request("https://x/shipped.json"), env);
+  expect(res.status).toBe(404);
   const real = globalThis.fetch;
   globalThis.fetch = github(3).get;
   try {
-    const res = await worker.fetch(
-      new Request("https://x/shipped.json"),
-      env,
-      ctx,
-    );
-    expect(res.status).toBe(404);
-    // A second visit before the count lands does not ask GitHub again.
-    await worker.fetch(new Request("https://x/shipped.json"), env, ctx);
-    expect(waits).toHaveLength(1);
+    await worker.scheduled({}, env, ctx);
     await Promise.all(waits);
   } finally {
     globalThis.fetch = real;
   }
   expect(JSON.parse(kept.shipped).months).toHaveLength(12);
-  // The home server's numbers are still answered on their own path.
-  const lab = await worker.fetch(
-    new Request("https://x/homelab.json"),
-    env,
-    ctx,
-  );
+  const lab = await worker.fetch(new Request("https://x/homelab.json"), env);
   expect(lab.status).toBe(404);
 });
 

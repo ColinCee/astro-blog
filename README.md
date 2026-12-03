@@ -60,7 +60,8 @@ src/pages/        routes: home, blog/, cv
 src/content/blog/ the posts, one MDX file each
 src/components/   site/ (head, nav, footer) · home/ · figures/ · cv/
 src/styles/       tokens.css, the design system's colours, type and motion
-worker/           index.ts, one route, /homelab.json, for the home lab's live numbers and stacks;
+worker/           index.ts: /homelab.json, the home lab's live numbers and stacks, and /shipped.json,
+                  the Shipped chart's counts, which an hourly cron takes from GitHub (shipped.ts);
                   edge-cities.ts, Cloudflare's data centres, which the build fetches
 og/               the link-preview images and icons (`pnpm og`)
 pr-media/         screenshots, videos and charts for pull requests
