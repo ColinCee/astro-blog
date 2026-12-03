@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { summarise } from "../src/components/home/shipped.ts";
 import worker, { type Env } from "../worker/index.ts";
-import { chartMonths, dayQuery, refresh } from "../worker/shipped.ts";
+import { chartMonths, query, refresh } from "../worker/shipped.ts";
 import fixture from "./shipped.fixture.json" with { type: "json" };
 
 test("the chart is the eleven full months before this one, then this month so far", () => {
@@ -12,45 +12,34 @@ test("the chart is the eleven full months before this one, then this month so fa
   expect(months[11]).toMatchObject({ year: 2026, month: 1, days: 15 });
 });
 
-test("each day is its own search, with the failed project left out", () => {
-  const q = dayQuery(2024, 2, 29);
-  expect(q.match(/search\(/g)).toHaveLength(29);
-  expect(q).toContain("merged:2024-02-29");
+test("one query: a search a month, and the month before's same days, with the failed project left out", () => {
+  const q = query(new Date(Date.UTC(2026, 2, 3, 9))).text;
+  expect(q.match(/search\(/g)).toHaveLength(13);
+  expect(q).toContain("merged:2025-04-01..2025-04-30");
+  expect(q).toContain("merged:2026-03-01..2026-03-03");
+  expect(q).toContain("before: search");
+  expect(q).toContain("merged:2026-02-01..2026-02-03");
   expect(q).toContain("-repo:ColinCee/auto-kaizen");
+  // The month before can be shorter than today's date.
+  const late = query(new Date(Date.UTC(2026, 2, 31, 9))).text;
+  expect(late).toContain('merged:2026-02-01..2026-02-28") { issueCount } }');
 });
 
-// GitHub as a fake: every day of every month asked for has `n` merged.
-const github = (n: number) => {
-  const asked: string[] = [];
-  const get = (async (_url: string, init: RequestInit) => {
-    const { query } = JSON.parse(String(init.body));
-    asked.push(query.match(/merged:(\d{4}-\d{2})/)[1]);
-    const days = query.match(/search\(/g).length;
-    const data = Object.fromEntries(
-      Array.from({ length: days }, (_, i) => [`d${i + 1}`, { issueCount: n }]),
-    );
-    return Response.json({ data });
+// GitHub as a fake: every search it is asked has `n` merged.
+const github = (n: number) =>
+  (async (_url: string, init: RequestInit) => {
+    const { query: text } = JSON.parse(String(init.body));
+    const aliases = [...text.matchAll(/(\w+): search/g)].map((m) => m[1]);
+    return Response.json({
+      data: Object.fromEntries(aliases.map((a) => [a, { issueCount: n }])),
+    });
   }) as unknown as typeof fetch;
-  return { get, asked };
-};
 
-test("a refresh asks only for months it has not kept, and keeps a month a day after it ends", async () => {
-  const first = github(1);
-  const now = new Date(Date.UTC(2026, 11, 1, 6));
-  const one = await refresh(now, {}, "t", first.get);
-  expect(first.asked).toHaveLength(12);
-  expect(one.months.at(-1)).toEqual({ month: "2026-12", days: [1] });
-  // November ended six hours ago, so it is asked for again next time.
-  expect(Object.keys(one.done)).toHaveLength(10);
-  expect(one.done["2026-11"]).toBeUndefined();
-
-  const next = github(2);
-  const later = new Date(Date.UTC(2026, 11, 2, 6));
-  const two = await refresh(later, one.done, "t", next.get);
-  expect(next.asked).toEqual(["2026-11", "2026-12"]);
-  expect(two.months[0].days[0]).toBe(1);
-  expect(two.months.at(-1)?.days).toEqual([2, 2]);
-  expect(two.done["2026-11"]).toHaveLength(30);
+test("a refresh gives each month's count and this month's comparison", async () => {
+  const got = await refresh(new Date(Date.UTC(2026, 11, 3, 6)), "t", github(4));
+  expect(got.months).toHaveLength(12);
+  expect(got.months.at(-1)).toEqual({ month: "2026-12", n: 4 });
+  expect(got.soFar).toEqual({ days: 3, before: 4 });
 });
 
 test("GitHub's errors throw, so the last good chart stays", async () => {
@@ -58,10 +47,12 @@ test("GitHub's errors throw, so the last good chart stays", async () => {
     Response.json({
       errors: [{ message: "Bad credentials" }],
     })) as unknown as typeof fetch;
-  await expect(refresh(new Date(), {}, "t", errors)).rejects.toThrow();
+  await expect(refresh(new Date(), "t", errors)).rejects.toThrow(
+    "Bad credentials",
+  );
   const down = (async () =>
     new Response("", { status: 502 })) as unknown as typeof fetch;
-  await expect(refresh(new Date(), {}, "t", down)).rejects.toThrow();
+  await expect(refresh(new Date(), "t", down)).rejects.toThrow("502");
 });
 
 const store = (kept: Record<string, string> = {}) => {
@@ -86,15 +77,11 @@ const store = (kept: Record<string, string> = {}) => {
 
 test("/shipped.json gives the counts and when they were counted, and nothing else", async () => {
   const { env } = store({
-    shipped: JSON.stringify({
-      at: 5,
-      months: fixture.months,
-      done: { x: [1] },
-    }),
+    shipped: JSON.stringify({ ...fixture, at: 5 }),
   });
   const res = await worker.fetch(new Request("https://x/shipped.json"), env);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ at: 5, months: fixture.months });
+  expect(await res.json()).toEqual({ ...fixture, at: 5 });
   const put = await worker.fetch(
     new Request("https://x/shipped.json", { method: "PUT", body: "{}" }),
     env,
@@ -107,7 +94,7 @@ test("the cron fills an empty store, and a visit before it finds nothing", async
   const res = await worker.fetch(new Request("https://x/shipped.json"), env);
   expect(res.status).toBe(404);
   const real = globalThis.fetch;
-  globalThis.fetch = github(3).get;
+  globalThis.fetch = github(3);
   try {
     await worker.scheduled({}, env, ctx);
     await Promise.all(waits);
@@ -120,10 +107,13 @@ test("the cron fills an empty store, and a visit before it finds nothing", async
 });
 
 test("this month so far is compared with the same days of the month before", () => {
-  const said = summarise([
-    { month: "2026-11", days: [5, 5, 5, 100] },
-    { month: "2026-12", days: [9, 4, 6] },
-  ]);
+  const said = summarise(
+    [
+      { month: "2026-11", n: 115 },
+      { month: "2026-12", n: 19 },
+    ],
+    { days: 3, before: 15 },
+  );
   expect(said[1]).toEqual({
     n: 19,
     name: "Dec",
@@ -137,7 +127,7 @@ test("this month so far is compared with the same days of the month before", () 
 // The fixture's months, and what the section's two big numbers should say
 // for each full one: how many merged, and the change on the month before,
 // which a month after one with none cannot have.
-const months = summarise(fixture.months);
+const months = summarise(fixture.months, fixture.soFar);
 const said = (i: number) => {
   const m = months[i];
   return { n: String(m.n), name: m.label, pct: m.pct, on: m.on };

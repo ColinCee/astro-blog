@@ -1,4 +1,5 @@
-type Month = { month: string; days: number[] };
+type Month = { month: string; n: number };
+type SoFar = { days: number; before: number };
 export type Said = {
   n: number;
   name: string;
@@ -8,7 +9,7 @@ export type Said = {
 };
 
 const NAMES = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const sum = (days: number[]) => days.reduce((a, b) => a + b, 0);
+const count = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
 
 const isMonths = (v: unknown): v is Month[] =>
   Array.isArray(v) &&
@@ -17,27 +18,25 @@ const isMonths = (v: unknown): v is Month[] =>
     (m) =>
       typeof m?.month === "string" &&
       /^\d{4}-\d{2}$/.test(m.month) &&
-      Array.isArray(m.days) &&
-      m.days.every((d: unknown) => Number.isInteger(d) && (d as number) >= 0),
+      count(m.n),
   );
+const isSoFar = (v: unknown): v is SoFar =>
+  count((v as SoFar)?.days) && count((v as SoFar)?.before);
 
 /** What the two big numbers say for each month. The last is this month so
  * far, compared with the same days of the month before. */
-export function summarise(months: Month[]): Said[] {
+export function summarise(months: Month[], soFar: SoFar): Said[] {
   return months.map((m, i) => {
     const name = NAMES[Number(m.month.slice(5)) - 1];
-    const n = sum(m.days);
     const latest = i === months.length - 1;
     const prev = months[i - 1];
     const prevName = prev ? NAMES[Number(prev.month.slice(5)) - 1] : "";
-    const against = prev
-      ? sum(latest ? prev.days.slice(0, m.days.length) : prev.days)
-      : 0;
-    const d = n - against;
+    const against = prev ? (latest ? soFar.before : prev.n) : 0;
+    const d = m.n - against;
     const sign = d >= 0 ? "+" : "−";
-    const span = latest ? ` 1–${m.days.length}` : "";
+    const span = latest ? ` 1–${soFar.days}` : "";
     return {
-      n,
+      n: m.n,
       name,
       label: latest ? `${name} so far` : name,
       // No change against a month with none to compare.
@@ -60,12 +59,17 @@ export const ticks = (top: number) => {
 const STALE_MIN = 180;
 
 export function draw(body: HTMLElement, data: unknown, now: Date) {
-  const got = data as { at?: unknown; months?: unknown };
-  if (typeof got?.at !== "number" || !isMonths(got.months)) return;
+  const got = data as { at?: unknown; months?: unknown; soFar?: unknown };
+  if (
+    typeof got?.at !== "number" ||
+    !isMonths(got.months) ||
+    !isSoFar(got.soFar)
+  )
+    return;
   const months = got.months;
   const cols = [...body.querySelectorAll<HTMLButtonElement>("[data-ships-i]")];
   if (cols.length !== months.length) return;
-  const said = summarise(months);
+  const said = summarise(months, got.soFar);
   const yt = ticks(Math.max(...said.map((m) => m.n)));
   const top = yt[yt.length - 1];
 
