@@ -61,13 +61,19 @@ async function countMonth(
     },
     body: JSON.stringify({ query: dayQuery(year, month, days) }),
   });
-  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  if (!res.ok)
+    throw new Error(
+      `GitHub answered ${res.status}: ${(await res.text()).slice(0, 300)}`,
+    );
   const body = (await res.json()) as {
     data?: Record<string, { issueCount: number } | null>;
     errors?: unknown[];
   };
   const data = body.data;
-  if (body.errors?.length || !data) throw new Error("GitHub sent errors");
+  if (body.errors?.length || !data)
+    throw new Error(
+      `GitHub sent errors: ${JSON.stringify(body.errors).slice(0, 300)}`,
+    );
   return {
     month: `${year}-${pad(month)}`,
     days: Array.from({ length: days }, (_, i) => {
