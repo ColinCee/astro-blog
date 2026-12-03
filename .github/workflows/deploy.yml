@@ -92,7 +92,7 @@ jobs:
           printf 'Authorization: Bearer %s\n' "$SHIPPED_GITHUB_TOKEN" > "$RUNNER_TEMP/auth"
           curl -sf -o /dev/null -H @"$RUNNER_TEMP/auth" -H "User-Agent: colincheung.dev" \
             -d '{"query":"query { viewer { login } }"}' https://api.github.com/graphql \
-            || { echo "GitHub refused SHIPPED_GITHUB_TOKEN"; exit 1; }
+            || { echo "GitHub did not accept SHIPPED_GITHUB_TOKEN (or is down)"; exit 1; }
           jq -n '{SHIPPED_GITHUB_TOKEN: env.SHIPPED_GITHUB_TOKEN}' > "$RUNNER_TEMP/secrets.json"
           pnpm wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
