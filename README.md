@@ -68,9 +68,9 @@ checks/           repo checks: no JavaScript files, catch-all folder names, post
                   wrapped at 100 columns (`pnpm format` rewraps it)
 ```
 
-Astro builds everything to static files; a Cloudflare Worker serves them. Pushes to `main` deploy through GitHub Actions after the same checks pull requests run, with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+Astro builds everything to static files; a Cloudflare Worker serves them. Pushes to `main` deploy through GitHub Actions after the same checks pull requests run, with the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, and `SHIPPED_GITHUB_TOKEN` (a fine-grained GitHub token, Pull requests: read on all of Colin's repos), which the deploy passes to the Worker.
 
-The build reads one thing from outside: Cloudflare's list of data centres (`worker/edge-cities.ts`, for the edge's city count and the Worker's city names). Missing, it uses the dated snapshot committed beside it (`worker/edge-cities.snapshot.json`) and prints a warning; it never rewrites a tracked file. The home server's list of stacks is drawn from `src/data/homelab-stacks.snapshot.json` and redrawn live in the browser. The Shipped chart has no build-time data: the Worker counts merged pull requests hourly with the `SHIPPED_GITHUB_TOKEN` secret, which the deploy passes to it.
+The build reads one thing from outside: Cloudflare's list of data centres (`worker/edge-cities.ts`, for the edge's city count and the Worker's city names). Missing, it uses the dated snapshot committed beside it (`worker/edge-cities.snapshot.json`) and prints a warning; it never rewrites a tracked file. The home server's list of stacks is drawn from `src/data/homelab-stacks.snapshot.json` and redrawn live in the browser.
 
 **Deploy order with the homelab repo.** The Worker refuses a body with a key it does not know. When the body the home server PUTs to `/homelab.json` changes shape, deploy this site first, with a Worker that takes both the old and the new body, and the home server second. (Nov 2026: `stacks` was added this way.)
 

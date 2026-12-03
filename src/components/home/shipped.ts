@@ -1,4 +1,3 @@
-// Draws Shipped.astro's chart from the Worker's /shipped.json.
 type Month = { month: string; days: number[] };
 export type Said = {
   n: number;

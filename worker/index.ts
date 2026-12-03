@@ -1,13 +1,12 @@
 // The site is static assets; this script answers two paths (wrangler.json's
 // run_worker_first), so nothing else ever runs it.
 //
-// /shipped.json is the home page's Shipped chart (shipped.ts): an hourly cron
-// asks GitHub, and a GET only reads what the last one kept.
+// /shipped.json: an hourly cron counts merged PRs on GitHub (shipped.ts), so
+// however many visit, GitHub is asked once an hour.
 //
-// /homelab.json: the home
-// server PUTs a few numbers there every five minutes, with the list of
-// Compose stacks it has deployed, and the home page's home-lab and
-// flight-tracker figures GET them.
+// /homelab.json: the home server PUTs a few numbers there every five minutes,
+// with the list of Compose stacks it has deployed, and the home page's
+// home-lab and flight-tracker figures GET them.
 //
 // The server signs each body with its private key (a homelab GitHub secret,
 // the only copy); this checks it with the public half, in wrangler.json, so
@@ -36,7 +35,11 @@ import { isStacks, MAX_BYTES, type Stack } from "./stacks";
 export interface Env {
   STATS: {
     get(key: string, options?: { cacheTtl: number }): Promise<string | null>;
-    put(key: string, value: string): Promise<void>;
+    put(
+      key: string,
+      value: string,
+      options?: { expirationTtl: number },
+    ): Promise<void>;
   };
   // Ed25519, 32 bytes as hex
   HOMELAB_PUBLIC_KEY: string;
@@ -112,6 +115,7 @@ const signed = async (body: ArrayBuffer, signature: string, key: string) => {
 
 const KEY = "latest";
 const SHIPPED = "shipped";
+const SHIPPED_TRYING = "shipped-trying";
 
 export const refreshShipped = async (env: Env, now = new Date()) => {
   const last = await env.STATS.get(SHIPPED);
@@ -122,11 +126,15 @@ export const refreshShipped = async (env: Env, now = new Date()) => {
 
 const shipped = async (request: Request, env: Env, ctx: Context) => {
   if (request.method !== "GET" && request.method !== "HEAD")
-    return new Response(null, { status: 405, headers: { Allow: "GET" } });
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const kept = await env.STATS.get(SHIPPED, { cacheTtl: 300 });
   if (!kept) {
-    // Only before the first cron after a deploy to an empty store.
-    ctx.waitUntil(refreshShipped(env));
+    // Only until the first count after a deploy to an empty store; the marker
+    // keeps a burst of visits to one GitHub count every five minutes.
+    if (!(await env.STATS.get(SHIPPED_TRYING))) {
+      await env.STATS.put(SHIPPED_TRYING, "1", { expirationTtl: 300 });
+      ctx.waitUntil(refreshShipped(env));
+    }
     return new Response("none yet", { status: 404 });
   }
   const { at, months } = JSON.parse(kept) as Shipped;

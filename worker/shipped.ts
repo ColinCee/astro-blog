@@ -6,7 +6,6 @@ const LEFT_OUT = ["ColinCee/auto-kaizen"];
 const DAY = 86_400_000;
 
 export type Month = { month: string; days: number[] };
-/** What KV keeps: the chart, and the full months already counted. */
 export type Shipped = {
   at: number;
   months: Month[];

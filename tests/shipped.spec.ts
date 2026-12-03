@@ -107,7 +107,7 @@ test("/shipped.json gives the counts and when they were counted, and nothing els
   expect(put.status).toBe(405);
 });
 
-test("an empty store after a deploy fills itself on the first visit", async () => {
+test("an empty store after a deploy fills itself on the first visit, once", async () => {
   const { env, ctx, kept, waits } = store();
   const real = globalThis.fetch;
   globalThis.fetch = github(3).get;
@@ -118,6 +118,9 @@ test("an empty store after a deploy fills itself on the first visit", async () =
       ctx,
     );
     expect(res.status).toBe(404);
+    // A second visit before the count lands does not ask GitHub again.
+    await worker.fetch(new Request("https://x/shipped.json"), env, ctx);
+    expect(waits).toHaveLength(1);
     await Promise.all(waits);
   } finally {
     globalThis.fetch = real;
