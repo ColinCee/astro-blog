@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { summarise } from "../src/components/home/shipped.ts";
 import worker, { type Env } from "../worker/index.ts";
-import { chartMonths, query, refresh } from "../worker/shipped.ts";
+import { chartMonths, ranges, refresh } from "../worker/shipped.ts";
 import fixture from "./shipped.fixture.json" with { type: "json" };
 
 test("the chart is the eleven full months before this one, then this month so far", () => {
@@ -12,31 +12,33 @@ test("the chart is the eleven full months before this one, then this month so fa
   expect(months[11]).toMatchObject({ year: 2026, month: 1, days: 15 });
 });
 
-test("one query: a search a month, and the month before's same days, with the failed project left out", () => {
-  const q = query(new Date(Date.UTC(2026, 2, 3, 9))).text;
-  expect(q.match(/search\(/g)).toHaveLength(13);
-  expect(q).toContain("merged:2025-04-01..2025-04-30");
-  expect(q).toContain("merged:2026-03-01..2026-03-03");
-  expect(q).toContain("before: search");
-  expect(q).toContain("merged:2026-02-01..2026-02-03");
-  expect(q).toContain("-repo:ColinCee/auto-kaizen");
+test("a search for each month, and the month before's same days, with the failed project left out", () => {
+  const r = ranges(new Date(Date.UTC(2026, 2, 3, 9)));
+  expect(r.merged).toHaveLength(13);
+  expect(r.merged[0]).toBe("2025-04-01..2025-04-30");
+  expect(r.merged[11]).toBe("2026-03-01..2026-03-03");
+  expect(r.merged[12]).toBe("2026-02-01..2026-02-03");
   // The month before can be shorter than today's date.
-  const late = query(new Date(Date.UTC(2026, 2, 31, 9))).text;
-  expect(late).toContain('merged:2026-02-01..2026-02-28") { issueCount } }');
+  const late = ranges(new Date(Date.UTC(2026, 2, 31, 9)));
+  expect(late.merged[12]).toBe("2026-02-01..2026-02-28");
 });
 
 // GitHub as a fake: every search it is asked has `n` merged.
-const github = (n: number) =>
-  (async (_url: string, init: RequestInit) => {
+const github = (n: number) => {
+  const asked: string[] = [];
+  const get = (async (_url: string, init: RequestInit) => {
     const { query: text } = JSON.parse(String(init.body));
-    const aliases = [...text.matchAll(/(\w+): search/g)].map((m) => m[1]);
-    return Response.json({
-      data: Object.fromEntries(aliases.map((a) => [a, { issueCount: n }])),
-    });
+    asked.push(text);
+    return Response.json({ data: { a: { issueCount: n } } });
   }) as unknown as typeof fetch;
+  return { get, asked };
+};
 
 test("a refresh gives each month's count and this month's comparison", async () => {
-  const got = await refresh(new Date(Date.UTC(2026, 11, 3, 6)), "t", github(4));
+  const fake = github(4);
+  const got = await refresh(new Date(Date.UTC(2026, 11, 3, 6)), "t", fake.get);
+  expect(fake.asked).toHaveLength(13);
+  expect(fake.asked[0]).toContain("-repo:ColinCee/auto-kaizen");
   expect(got.months).toHaveLength(12);
   expect(got.months.at(-1)).toEqual({ month: "2026-12", n: 4 });
   expect(got.soFar).toEqual({ days: 3, before: 4 });
@@ -94,7 +96,7 @@ test("the cron fills an empty store, and a visit before it finds nothing", async
   const res = await worker.fetch(new Request("https://x/shipped.json"), env);
   expect(res.status).toBe(404);
   const real = globalThis.fetch;
-  globalThis.fetch = github(3);
+  globalThis.fetch = github(3).get;
   try {
     await worker.scheduled({}, env, ctx);
     await Promise.all(waits);
