@@ -6,8 +6,9 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/homelab.json"]
+    "run_worker_first": ["/homelab.json", "/shipped.json"]
   },
+  "triggers": { "crons": ["0 * * * *"] },
   "kv_namespaces": [
     { "binding": "STATS", "id": "45016c99a0de472cb42332c3632f4044" }
   ],

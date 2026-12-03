@@ -1,124 +1,60 @@
 ---
-// Pull requests merged a month over the last twelve full months, with the
-// latest month and its change on the one before as the two big numbers.
-// Data: shipped.json, written by shipped/snapshot.ts.
-import data from "./shipped.json";
-
-const names = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const months = data.map((m) => {
-  const [year, month] = m.month.split("-").map(Number);
-  return {
-    name: names[month - 1],
-    year,
-    n: m.days.reduce((a, b) => a + b, 0),
-  };
-});
-// What the two numbers say for each month, for the script to swap in.
-const said = months.map((m, i) => {
-  const prev = months[i - 1];
-  const d = prev ? m.n - prev.n : 0;
-  const sign = d >= 0 ? "+" : "−";
-  return {
-    n: m.n,
-    name: m.name,
-    // No change against a month with none to compare.
-    pct: prev?.n ? `${sign}${Math.round((Math.abs(d) / prev.n) * 100)}%` : "",
-    on: prev ? `${sign}${Math.abs(d)} on ${prev.name}` : "",
-  };
-});
-const last = said[said.length - 1];
-
-const ticks = (top: number) => {
-  const raw = Math.max(top, 1) / 3;
-  const unit = 10 ** Math.floor(Math.log10(raw));
-  const step =
-    ([1, 2, 2.5, 4, 5, 10].find((f) => f * unit >= raw) ?? 10) * unit;
-  return Array.from({ length: Math.floor(top / step) + 2 }, (_, k) => k * step);
-};
-const yt = ticks(Math.max(...months.map((m) => m.n)));
-const top = yt[yt.length - 1];
+// Pull requests merged a month: the eleven full months before this one, then
+// this month so far, live from the Worker's /shipped.json (worker/shipped.ts).
+// The frame is built here at its full size, so the bars fill it in place.
+const COLS = 12;
 ---
 
 <section class="ships" aria-labelledby="ships-h" data-reveal>
   <h2 class="ships__h" id="ships-h">Shipped</h2>
-  <div class="ships__body" data-ships={JSON.stringify(said)}>
+  <div class="ships__body" data-ships>
     <div class="ships__stats" aria-live="polite">
       <p class="ships__stat">
-        <span class="ships__v" data-ships-n>{last.n}</span>
-        <span class="ships__l"
-          >merged in <span data-ships-name>{last.name}</span></span
-        >
+        <span class="ships__v" data-ships-n>–</span>
+        <span class="ships__l">merged in <span data-ships-name>…</span></span>
       </p>
-      <p class="ships__stat" data-ships-change hidden={!last.pct}>
-        <span class="ships__v ships__v--sm" data-ships-pct>{last.pct}</span>
-        <span class="ships__l" data-ships-on>{last.on}</span>
+      <p class="ships__stat" data-ships-change hidden>
+        <span class="ships__v ships__v--sm" data-ships-pct></span>
+        <span class="ships__l" data-ships-on></span>
       </p>
     </div>
     <figure class="ships__fig">
-      <span class="ships__yt">PRs a month</span>
-      <div class="ships__plot">
-        {yt.map((t) => (
-          <div class="ships__grid" style={`--y:${t / top}`}>
-            <span>{t}</span>
-          </div>
-        ))}
-        <div class="ships__bars" style={`--n:${months.length}`}>
-          {months.map((m, i) => (
-            <button
-              type="button"
-              class:list={["ships__col", { "is-on": i === months.length - 1 }]}
-              data-ships-i={i}
-              aria-label={`${m.n} merged in ${m.name} ${m.year}`}
-            >
-              <i style={`--h:${m.n / top}`} />
+      <span class="ships__yt">PRs a month<span data-ships-age></span></span>
+      <div class="ships__plot" data-ships-plot>
+        <div class="ships__bars" style={`--n:${COLS}`} data-empty>
+          {Array.from({ length: COLS }, (_, i) => (
+            <button type="button" class="ships__col" data-ships-i={i}>
+              <i style="--h:0" />
             </button>
           ))}
         </div>
       </div>
-      <div class="ships__xs" aria-hidden="true" style={`--n:${months.length}`}>
-        {months.map((m) => <span>{m.name}</span>)}
+      <div class="ships__xs" aria-hidden="true" style={`--n:${COLS}`}>
+        {Array.from({ length: COLS }, () => <span>&nbsp;</span>)}
       </div>
     </figure>
   </div>
 </section>
 
 <script>
-  // Pointing at a month, or tabbing to it, puts its figures in the two big
-  // numbers; leaving the chart puts the latest month back.
+  import { draw } from "./shipped";
+
+  // Asked for when the section nears the screen, not with the first load.
   const body = document.querySelector<HTMLElement>("[data-ships]");
   if (body) {
-    const said: { n: number; name: string; pct: string; on: string }[] =
-      JSON.parse(body.dataset.ships ?? "[]");
-    const cols = [...body.querySelectorAll<HTMLElement>("[data-ships-i]")];
-    const put = (hook: string, text: string) => {
-      const el = body.querySelector(`[data-ships-${hook}]`);
-      if (el) el.textContent = text;
-    };
-    const change = body.querySelector<HTMLElement>("[data-ships-change]");
-    const show = (i: number) => {
-      const m = said[i];
-      put("n", String(m.n));
-      put("name", m.name);
-      put("pct", m.pct);
-      put("on", m.on);
-      if (change) change.hidden = !m.pct;
-      cols.forEach((c, k) => {
-        c.classList.toggle("is-on", k === i);
-      });
-    };
-    const latest = said.length - 1;
-    cols.forEach((c, i) => {
-      c.addEventListener("pointerenter", () => show(i));
-      c.addEventListener("focus", () => show(i));
-    });
-    // Back to the month the keyboard is on, if any, else the latest.
-    body.querySelector(".ships__bars")?.addEventListener("pointerleave", () => {
-      const at = cols.indexOf(document.activeElement as HTMLElement);
-      show(at < 0 ? latest : at);
-    });
-    body.addEventListener("focusout", (e) => {
-      if (!body.contains(e.relatedTarget as Node | null)) show(latest);
-    });
+    const load = () =>
+      fetch("/shipped.json")
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((s) => draw(body, s, new Date()))
+        .catch(() => {});
+    new IntersectionObserver(
+      (entries, io) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        load();
+      },
+      { rootMargin: "100% 0px" },
+    ).observe(body);
   }
 </script>
 
@@ -182,12 +118,13 @@ const top = yt[yt.length - 1];
     position: relative;
     height: 13rem;
   }
-  .ships__grid {
+  /* Drawn by shipped.ts, so outside this file's scoped styles. */
+  .ships__plot :global(.ships__grid) {
     position: absolute;
     inset: auto 0 calc(var(--y) * 100%) 0;
     border-top: 1px dashed var(--line);
   }
-  .ships__grid span {
+  .ships__plot :global(.ships__grid span) {
     position: absolute;
     right: calc(100% + 0.6rem);
     transform: translateY(-50%);
@@ -202,6 +139,10 @@ const top = yt[yt.length - 1];
   .ships__bars {
     position: absolute;
     inset: 0;
+  }
+  /* Unnamed until shipped.ts has the counts, so out of reach till then. */
+  .ships__bars[data-empty] {
+    visibility: hidden;
   }
   /* The whole column is the target: most months are a sliver. */
   .ships__col {

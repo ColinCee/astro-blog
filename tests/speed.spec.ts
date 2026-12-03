@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { snapshotStacks } from "./home.ts";
+import shipped from "./shipped.fixture.json" with { type: "json" };
 
 // Page speed budgets: each page type's bytes by type (KB), request count, LCP
 // (ms) and layout shift (CLS) on a slow phone connection, against the built site (run by
@@ -102,6 +103,11 @@ async function fixLiveCalls(page: Page) {
         stacks: snapshotStacks,
         edge: "London",
       },
+    }),
+  );
+  await page.route("**/shipped.json", (route) =>
+    route.fulfill({
+      json: { ...shipped, at: Math.floor(Date.now() / 1000) },
     }),
   );
 }

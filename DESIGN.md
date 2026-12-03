@@ -729,10 +729,13 @@ section, How the home page grows; read that before changing the page.
 
 ### Shipped (homepage)
 - `components/home/Shipped.astro`, under the window: pull requests merged
-  each month over the last twelve full months (`shipped.json`, written by
-  `shipped/snapshot.ts`). Two big numbers, the latest month's count and its
-  change on the month before as a signed percent with `+N on <month>` under
-  it, beside twelve bars on a labelled axis (`PRs a month`).
+  each month, the eleven full months before this one and this month so far,
+  live from the Worker's `/shipped.json` (`worker/shipped.ts`, counted
+  hourly). Two big numbers, the latest month's count and its change on the
+  month before as a signed percent with `+N on <month>` under it (this month
+  against the same days of the last: `merged in Dec so far`, `+58 on Nov
+  1–3`), beside twelve bars on a labelled axis (`PRs a month`, with
+  `, counted N h ago` once the counts are over three hours old).
 - Pointing at a month, or tabbing to it, puts its numbers in the two big
   ones and marks its bar (`--accent-solid`); leaving the bars puts the latest
   month back. A month after one with none has no percent, so the change line
