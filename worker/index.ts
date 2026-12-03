@@ -35,11 +35,7 @@ import { isStacks, MAX_BYTES, type Stack } from "./stacks";
 export interface Env {
   STATS: {
     get(key: string, options?: { cacheTtl: number }): Promise<string | null>;
-    put(
-      key: string,
-      value: string,
-      options?: { expirationTtl: number },
-    ): Promise<void>;
+    put(key: string, value: string): Promise<void>;
   };
   // Ed25519, 32 bytes as hex
   HOMELAB_PUBLIC_KEY: string;
@@ -115,7 +111,6 @@ const signed = async (body: ArrayBuffer, signature: string, key: string) => {
 
 const KEY = "latest";
 const SHIPPED = "shipped";
-const SHIPPED_TRYING = "shipped-trying";
 
 export const refreshShipped = async (env: Env, now = new Date()) => {
   const last = await env.STATS.get(SHIPPED);
@@ -124,19 +119,13 @@ export const refreshShipped = async (env: Env, now = new Date()) => {
   await env.STATS.put(SHIPPED, JSON.stringify(next));
 };
 
-const shipped = async (request: Request, env: Env, ctx: Context) => {
+const shipped = async (request: Request, env: Env) => {
   if (request.method !== "GET" && request.method !== "HEAD")
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const kept = await env.STATS.get(SHIPPED, { cacheTtl: 300 });
-  if (!kept) {
-    // Only until the first count after a deploy to an empty store; the marker
-    // keeps a burst of visits to one GitHub count every five minutes.
-    if (!(await env.STATS.get(SHIPPED_TRYING))) {
-      await env.STATS.put(SHIPPED_TRYING, "1", { expirationTtl: 300 });
-      ctx.waitUntil(refreshShipped(env));
-    }
-    return new Response("none yet", { status: 404 });
-  }
+  // An empty store fills at the next cron: a first count takes over a minute,
+  // past the 30 s a visit's waitUntil gets, where a cron gets 15 min.
+  if (!kept) return new Response("none yet", { status: 404 });
   const { at, months } = JSON.parse(kept) as Shipped;
   return new Response(
     request.method === "HEAD" ? null : JSON.stringify({ at, months }),
@@ -159,9 +148,9 @@ export const edgeCity = (colo: unknown): string | null =>
     : null;
 
 export default {
-  async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     if (new URL(request.url).pathname === "/shipped.json")
-      return shipped(request, env, ctx);
+      return shipped(request, env);
     if (request.method === "GET" || request.method === "HEAD") {
       const stats = await env.STATS.get(KEY, { cacheTtl: 60 });
       if (!stats) return new Response("none yet", { status: 404 });
