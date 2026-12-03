@@ -29,7 +29,7 @@
 
 // Node, which runs the tests, needs the attribute; the bundlers take it too.
 import edgeCities from "./edge-cities.json" with { type: "json" };
-import { refresh, type Shipped } from "./shipped";
+import { refresh } from "./shipped";
 import { isStacks, MAX_BYTES, type Stack } from "./stacks";
 
 export interface Env {
@@ -113,9 +113,7 @@ const KEY = "latest";
 const SHIPPED = "shipped";
 
 export const refreshShipped = async (env: Env, now = new Date()) => {
-  const last = await env.STATS.get(SHIPPED);
-  const done = last ? (JSON.parse(last) as Shipped).done : {};
-  const next = await refresh(now, done, env.SHIPPED_GITHUB_TOKEN);
+  const next = await refresh(now, env.SHIPPED_GITHUB_TOKEN);
   await env.STATS.put(SHIPPED, JSON.stringify(next));
 };
 
@@ -123,19 +121,13 @@ const shipped = async (request: Request, env: Env) => {
   if (request.method !== "GET" && request.method !== "HEAD")
     return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const kept = await env.STATS.get(SHIPPED, { cacheTtl: 300 });
-  // An empty store fills at the next cron: a first count takes over a minute,
-  // past the 30 s a visit's waitUntil gets, where a cron gets 15 min.
   if (!kept) return new Response("none yet", { status: 404 });
-  const { at, months } = JSON.parse(kept) as Shipped;
-  return new Response(
-    request.method === "HEAD" ? null : JSON.stringify({ at, months }),
-    {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "public, max-age=300",
-      },
+  return new Response(request.method === "HEAD" ? null : kept, {
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=300",
     },
-  );
+  });
 };
 
 // The city of the data centre that served a request: "London" for LHR. A
