@@ -140,17 +140,24 @@
 .prose .peek__seen i:focus-visible {
   border-color: var(--accent);
 }
-.prose .peek__seen i:nth-child(1) {
-  --i: 0;
+@supports (top: calc(sibling-index() * 1px)) {
+  .prose .peek__seen i {
+    --i: calc(sibling-index() - 1);
+  }
 }
-.prose .peek__seen i:nth-child(2) {
-  --i: 1;
-}
-.prose .peek__seen i:nth-child(3) {
-  --i: 2;
-}
-.prose .peek__seen i:nth-child(4) {
-  --i: 3;
+@supports not (top: calc(sibling-index() * 1px)) {
+  .prose .peek__seen i:nth-child(1) {
+    --i: 0;
+  }
+  .prose .peek__seen i:nth-child(2) {
+    --i: 1;
+  }
+  .prose .peek__seen i:nth-child(3) {
+    --i: 2;
+  }
+  .prose .peek__seen i:nth-child(4) {
+    --i: 3;
+  }
 }
 .prose .peek__zoom {
   display: grid;

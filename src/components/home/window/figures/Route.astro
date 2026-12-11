@@ -166,7 +166,6 @@ const stops = [
     }
     .rt__stop {
       grid-template-columns: 1.9rem max-content minmax(0, 1fr);
-      /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
       grid-template-areas: "rail k k" "rail v s";
       align-items: baseline;
       padding-bottom: 1.1rem;
@@ -189,7 +188,6 @@ const stops = [
     /* The edge's line is its own, under its count: beside it there is room
        for little more than "served from". */
     .rt__stop--edge {
-      /* biome-ignore lint/correctness/noInvalidGridAreas: as above */
       grid-template-areas: "rail k k" "rail v v" "rail e e";
     }
     .rt__s--edge {

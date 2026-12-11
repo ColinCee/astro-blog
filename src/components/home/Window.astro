@@ -157,7 +157,6 @@ import Writing from "./window/Writing.astro";
        posts, and the open project's figure runs under both. */
     .win__app[data-live] {
       grid-template-rows: auto 1fr auto auto;
-      /* biome-ignore lint/correctness/noInvalidGridAreas: every row has the same cells; Biome misreads strings in .astro styles */
       grid-template-areas: "who writing" "pick writing" "fig fig" "keys keys";
       padding-bottom: 0.5rem;
     }
