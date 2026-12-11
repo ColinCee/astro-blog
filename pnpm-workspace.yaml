@@ -2,3 +2,7 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+# vite-plugin-astro 0.1.5 breaks `astro build` on Astro 7.4 (withastro/astro#19028).
+# Scoped to 7.4.14, so it stops applying once Astro moves on; then delete it.
+overrides:
+  "astro@7.4.14>@astrojs/vite-plugin-astro": 0.1.4
