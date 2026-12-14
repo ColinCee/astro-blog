@@ -1,16 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "automerge": true,
-  "automergeType": "pr",
-  "platformAutomerge": false,
-  "minimumReleaseAge": "3 days",
-  "vulnerabilityAlerts": {
-    "minimumReleaseAge": "0 days",
-    "schedule": ["at any time"]
-  },
+  "extends": ["github>ColinCee/renovate-config"],
   "packageRules": [
-    { "matchUpdateTypes": ["major"], "automerge": false },
     {
       "description": "One weekly PR for all non-major updates, so they don't make each other rebase.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
