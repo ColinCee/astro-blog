@@ -2,7 +2,8 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
-# vite-plugin-astro 0.1.5 breaks `astro build` on Astro 7.4 (withastro/astro#19028).
-# Scoped to 7.4.14, so it stops applying once Astro moves on; then delete it.
+# Astro 7.5's compiler pulls in @emnapi/runtime 2.0 beta, and pnpm hands it to astro-check's
+# wasm-runtime 1.2.4, which pairs it with @emnapi/core 1.x and crashes (setLastError is not a function).
+# Delete once astro-check ships a wasm-runtime that takes emnapi 2.
 overrides:
-  "astro@7.4.14>@astrojs/vite-plugin-astro": 0.1.4
+  "@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime": 1.11.3
