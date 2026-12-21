@@ -32,7 +32,7 @@ console.log(
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       additionalContext:
-        'This branch may change the site. If it changes how a page looks or moves, the PR needs a "What it looks like" section: follow the showing-pr-changes skill (.claude/skills/showing-pr-changes/SKILL.md) before or right after this command.',
+        'This branch may change the site. If it changes how a page looks or moves, the PR needs a "What it looks like" section: follow the showing-pr-changes skill (.agents/skills/showing-pr-changes/SKILL.md) before or right after this command.',
     },
   }),
 );
