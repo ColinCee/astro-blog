@@ -39,8 +39,5 @@
     "typecheck": "astro sync && astro-check && tsc"
   },
   "type": "module",
-  "volta": {
-    "node": "26.15.0"
-  },
   "packageManager": "pnpm@12.29.0"
 }
