@@ -3,9 +3,8 @@
   "extends": ["github>ColinCee/renovate-config"],
   "packageRules": [
     {
-      "description": "One weekly PR for all non-major updates, so they don't make each other rebase.",
+      "description": "Non-major updates come once a week. The shared rules group them.",
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest"],
-      "groupName": "non-major dependencies",
       "schedule": ["before 6am on monday"]
     },
     {
