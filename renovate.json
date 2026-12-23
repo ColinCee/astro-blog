@@ -7,6 +7,12 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest"],
       "groupName": "non-major dependencies",
       "schedule": ["before 6am on monday"]
+    },
+    {
+      "description": "astro-check needs TypeScript 6's JavaScript API; TypeScript 7 has none.",
+      "matchFileNames": ["checks/astro-check/package.json"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
     }
   ]
 }

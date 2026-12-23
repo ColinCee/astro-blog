@@ -10,7 +10,6 @@
     "typescript": "7.1.2"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.1",
@@ -36,7 +35,7 @@
     "screenshot": "node pr-media/capture.ts --still",
     "chart": "node pr-media/chart.ts",
     "legacy-scan": "modern-web-guidance legacy-scan . --json | node -e \"let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).totalFindings!==0){console.error(s);process.exit(1)}})\"",
-    "typecheck": "astro sync && astro-check && tsc"
+    "typecheck": "astro sync && pnpm --filter astro-check check && tsc"
   },
   "type": "module",
   "packageManager": "pnpm@12.30.1"

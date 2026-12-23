@@ -1,0 +1,12 @@
+{
+  "name": "astro-check",
+  "description": "Runs @astrojs/check on TypeScript 6, whose JavaScript API it needs and TypeScript 7 doesn't have. Move it to the root package.json when it supports TypeScript 7.",
+  "private": true,
+  "scripts": {
+    "check": "astro-check --root ../.."
+  },
+  "dependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}
