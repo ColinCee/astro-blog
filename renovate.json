@@ -4,7 +4,7 @@
   "packageRules": [
     {
       "description": "One weekly PR for all non-major updates, so they don't make each other rebase.",
-      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest"],
       "groupName": "non-major dependencies",
       "schedule": ["before 6am on monday"]
     }
