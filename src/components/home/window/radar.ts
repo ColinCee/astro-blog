@@ -17,10 +17,7 @@
 
 type Pt = [number, number];
 type Leg =
-  | { to: Pt; r?: number }
-  | { hold: string }
-  | { final: true }
-  | { roll: true };
+  { to: Pt; r?: number } | { hold: string } | { final: true } | { roll: true };
 type Plane = {
   kind: "arr" | "dep" | "ovf";
   /** Carries a callsign. */
