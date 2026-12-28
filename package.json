@@ -2,9 +2,9 @@
   "name": "colincheung-dev",
   "description": "Colin Cheung's terminal-native personal site and engineering blog (colincheung.dev).",
   "dependencies": {
-    "@astrojs/mdx": "8.2.0",
+    "@astrojs/mdx": "8.2.1",
     "@astrojs/sitemap": "3.7.8",
-    "astro": "7.5.2",
+    "astro": "7.5.3",
     "astro-expressive-code": "0.44.4",
     "cookie": "2.0.2",
     "typescript": "7.1.2"
@@ -15,8 +15,8 @@
     "@playwright/test": "1.66.1",
     "modern-web-guidance": "1.0.5",
     "postcss-html": "2.0.1",
-    "stylelint": "18.2.0",
-    "wrangler": "4.176.0"
+    "stylelint": "18.3.0",
+    "wrangler": "4.177.0"
   },
   "scripts": {
     "astro": "astro",
@@ -38,5 +38,5 @@
     "typecheck": "astro sync && pnpm --filter astro-check check && tsc"
   },
   "type": "module",
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }
